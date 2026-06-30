@@ -1,22 +1,22 @@
 /* ============================================================
-   Service Worker — 2FA Vault PWA
+   Service Worker �?2FA Vault PWA
    离线缓存策略：Cache First for static assets
    ============================================================ */
 
 const CACHE_NAME = '2fa-vault-v1.0.0';
 const STATIC_ASSETS = [
-  '/',
-  '/index.html',
-  '/style.css',
-  '/app.js',
-  '/manifest.json',
-  '/icon.svg',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
+  '/cholery_2FA/',
+  '/cholery_2FA/index.html',
+  '/cholery_2FA/style.css',
+  '/cholery_2FA/app.js',
+  '/cholery_2FA/manifest.json',
+  '/cholery_2FA/icon.svg',
+  '/cholery_2FA/icons/icon-192.png',
+  '/cholery_2FA/icons/icon-512.png',
   'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
 ];
 
-// 安装：预缓存所有静态资源
+// 安装：预缓存所有静态资�?
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => {
@@ -29,7 +29,7 @@ self.addEventListener('install', event => {
   );
 });
 
-// 激活：清除旧缓存
+// 激活：清除旧缓�?
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
@@ -42,7 +42,7 @@ self.addEventListener('activate', event => {
 
 // 请求拦截：Cache First 策略
 self.addEventListener('fetch', event => {
-  // 只处理 GET 请求
+  // 只处�?GET 请求
   if (event.request.method !== 'GET') return;
 
   // 跳过 chrome-extension 等非 http 请求
@@ -61,16 +61,16 @@ self.addEventListener('fetch', event => {
         caches.open(CACHE_NAME).then(cache => cache.put(event.request, toCache));
         return response;
       }).catch(() => {
-        // 离线时返回主页
+        // 离线时返回主�?
         if (event.request.mode === 'navigate') {
-          return caches.match('/index.html');
+          return caches.match('/cholery_2FA/index.html');
         }
       });
     })
   );
 });
 
-// 接收消息（如强制更新）
+// 接收消息（如强制更新�?
 self.addEventListener('message', event => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();

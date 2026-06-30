@@ -1,9 +1,9 @@
 {
-  "name": "2FA Vault · 本地加密验证器",
+  "name": "2FA Vault · 本地加密验证�?,
   "short_name": "2FA Vault",
-  "description": "零知识本地加密 2FA 管理器，支持 TOTP 多账号管理、AES-256 加密存储，数据永不离开设备",
-  "start_url": "/",
-  "scope": "/",
+  "description": "零知识本地加�?2FA 管理器，支持 TOTP 多账号管理、AES-256 加密存储，数据永不离开设备",
+  "start_url": "/cholery_2FA/",
+  "scope": "/cholery_2FA/",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#0d1117",
