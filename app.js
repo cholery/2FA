@@ -77,6 +77,40 @@ const LANGS = {
     confirmDelete:'Confirm Delete',confirmDeleteMsg:'Delete this account permanently?',
     confirmReset:'Reset Vault',confirmResetMsg:'This will permanently delete all data. Cannot be undone!',
     pwChanged:'Password updated',
+  },
+  vi: {
+    title:'2FA Vault',secretLabel:'* Khóa bí mật 2FA',generateBtn:'Tạo mã',
+    codeLabel:'* Mã 2FA',codePlaceholder:'Mã 6 chữ số',
+    validCode:'Mã hợp lệ',copyBtn:'Sao chép',
+    privacyTitle:'Quản lý tài khoản riêng tư',
+    introTitle:'🔒 Quản lý tài khoản riêng tư là gì?',
+    step1Title:'Đặt mật khẩu chính',step1Desc:'Tạo mật khẩu chính chỉ bạn biết, dùng để mã hóa toàn bộ khóa 2FA của bạn.',
+    step2Title:'Thêm tài khoản',step2Desc:'Nhập tên tài khoản và khóa bí mật. Dữ liệu được mã hóa AES-256 và lưu cục bộ — không gửi lên máy chủ nào.',
+    step3Title:'Xem bất cứ lúc nào',step3Desc:'Lần sau mở trang, nhập mật khẩu chính để mở khóa. Tất cả mã hiển thị thời gian thực, không cần nhập lại khóa.',
+    step4Title:'Bảo mật không kiến thức',step4Desc:'Mật khẩu chính không bao giờ được tải lên. Dữ liệu không rời khỏi thiết bị của bạn. Hoạt động hoàn toàn ngoại tuyến.',
+    setupTitle:'Lần đầu sử dụng · Đặt mật khẩu chính',setupDesc:'Mật khẩu chính mã hóa khóa 2FA của bạn. Hãy ghi nhớ — không thể khôi phục.',
+    unlockTitle:'Mở khóa kho',unlockDesc:'Nhập mật khẩu chính để mở khóa và quản lý tài khoản 2FA đã lưu.',
+    passwordLabel:'Mật khẩu chính',confirmLabel:'Xác nhận mật khẩu',
+    createVaultBtn:'Tạo kho mã hóa',unlockBtn:'Mở khóa',
+    alreadyHave:'Đã có kho?',unlockLink:'Mở khóa tại đây',
+    wrongPw:'Sai mật khẩu, vui lòng thử lại',resetLink:'Đặt lại kho (xóa toàn bộ dữ liệu)',
+    encBadge:'Mã hóa AES-256',
+    addAccountBtn:'Thêm tài khoản',exportBtn:'Xuất bản sao lưu',importBtn:'Nhập bản sao lưu',lockBtn:'Khóa',
+    addAccountTitle:'Thêm tài khoản mới',accountNameLabel:'Tên tài khoản *',issuerLabel:'Nhà cung cấp (tùy chọn)',
+    secretLabel2:'Khóa bí mật *',previewLabel:'Xem trước: ',
+    cancelBtn:'Hủy',saveBtn:'Lưu tài khoản',confirmBtn:'Xác nhận',
+    importPwTitle:'Mật khẩu tệp sao lưu',importPwDesc:'Bản sao lưu này đã được mã hóa. Nhập mật khẩu chính khi xuất (để trống nếu không mã hóa).',
+    vaultEmpty:'Chưa có tài khoản nào. Nhấn "Thêm tài khoản" để bắt đầu.',
+    footerNote:'Dữ liệu chỉ lưu trên trình duyệt · Hoàn toàn ngoại tuyến · Không thu thập dữ liệu',
+    coffeeBtn:'Mời tôi một ly cà phê',
+    copied:'Đã sao chép!',invalidKey:'Định dạng khóa không hợp lệ',genFailed:'Tạo mã thất bại: ',
+    saved:'Đã lưu',deleted:'Đã xóa',lockTip:'Đã khóa',
+    exportOk:'Đã tải xuống bản sao lưu',importOk:'Nhập thành công',importFail:'Nhập thất bại: ',
+    pwMismatch:'Hai mật khẩu không khớp',pwShort:'Mật khẩu phải có ít nhất 8 ký tự',
+    encEnabled:'Đã bật mã hóa 🔐',encDisabled:'Đã tắt mã hóa',
+    confirmDelete:'Xác nhận xóa',confirmDeleteMsg:'Xóa vĩnh viễn tài khoản này?',
+    confirmReset:'Đặt lại kho',confirmResetMsg:'Thao tác này sẽ xóa vĩnh viễn toàn bộ dữ liệu. Không thể hoàn tác!',
+    pwChanged:'Đã cập nhật mật khẩu',
   }
 };
 
@@ -91,7 +125,7 @@ function applyLang(l) {
     if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.placeholder = t(key);
     else el.textContent = t(key);
   });
-  document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en';
+  document.documentElement.lang = l === 'zh' ? 'zh-CN' : l === 'vi' ? 'vi' : 'en';
 }
 
 // ============================================================
