@@ -3,7 +3,7 @@
    离线缓存策略：Cache First for static assets
    ============================================================ */
 
-const CACHE_NAME = '2fa-vault-v1.0.0';
+const CACHE_NAME = '2fa-vault-v2.0.0';
 const STATIC_ASSETS = [
   '/cholery_2FA/',
   '/cholery_2FA/index.html',
@@ -16,7 +16,7 @@ const STATIC_ASSETS = [
   'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
 ];
 
-// 安装：预缓存所有静态资�?
+// 安装：预缓存所有静思资�?
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => {
@@ -42,7 +42,7 @@ self.addEventListener('activate', event => {
 
 // 请求拦截：Cache First 策略
 self.addEventListener('fetch', event => {
-  // 只处�?GET 请求
+  // 坪处�?GET 请求
   if (event.request.method !== 'GET') return;
 
   // 跳过 chrome-extension 等非 http 请求
@@ -53,7 +53,7 @@ self.addEventListener('fetch', event => {
       if (cached) return cached;
 
       return fetch(event.request).then(response => {
-        // 只缓存成功的响应
+        // 坪缓存戝功的哝应
         if (!response || response.status !== 200 || response.type === 'error') {
           return response;
         }
@@ -70,7 +70,7 @@ self.addEventListener('fetch', event => {
   );
 });
 
-// 接收消息（如强制更新�?
+// 接收消杯（如强制更新�?
 self.addEventListener('message', event => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();

@@ -230,7 +230,19 @@ async function init() {
   applyTheme(settings.theme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
   show('loading-screen');
 
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        nw?.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            nw.postMessage({ type: 'SKIP_WAITING' });
+            location.reload();
+          }
+        });
+      });
+    }).catch(() => {});
+  }
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); state.deferredInstall = e; showPwaBanner(); });
 
   await new Promise(r => setTimeout(r, 400));
