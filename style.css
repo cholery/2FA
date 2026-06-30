@@ -1,0 +1,752 @@
+/* ============================================================
+   CSS 变量 & 主题
+   ============================================================ */
+:root {
+  /* 暗色主题（默认） */
+  --bg: #0d1117;
+  --bg-secondary: #161b22;
+  --bg-tertiary: #1e2430;
+  --card-bg: #161b22;
+  --card-hover: #1c2330;
+  --border: #21262d;
+  --border-light: #30363d;
+  --text: #e6edf3;
+  --text-secondary: #8b949e;
+  --text-muted: #484f58;
+  --accent: #58a6ff;
+  --accent-hover: #79b8ff;
+  --accent-bg: rgba(88, 166, 255, 0.1);
+  --accent-border: rgba(88, 166, 255, 0.3);
+  --green: #3fb950;
+  --green-bg: rgba(63, 185, 80, 0.1);
+  --red: #f85149;
+  --red-bg: rgba(248, 81, 73, 0.1);
+  --yellow: #d29922;
+  --orange: #e3b341;
+  --glass: rgba(22, 27, 34, 0.85);
+  --glass-border: rgba(48, 54, 61, 0.6);
+  --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-xs: 6px;
+  --transition: 0.2s ease;
+  --header-h: 64px;
+  --footer-h: 52px;
+}
+
+[data-theme="light"] {
+  --bg: #f6f8fa;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #f0f2f5;
+  --card-bg: #ffffff;
+  --card-hover: #f6f8fa;
+  --border: #d0d7de;
+  --border-light: #e1e4e8;
+  --text: #1f2328;
+  --text-secondary: #656d76;
+  --text-muted: #adb5bd;
+  --accent: #0969da;
+  --accent-hover: #0550ae;
+  --accent-bg: rgba(9, 105, 218, 0.08);
+  --accent-border: rgba(9, 105, 218, 0.25);
+  --green: #1a7f37;
+  --green-bg: rgba(26, 127, 55, 0.1);
+  --red: #cf222e;
+  --red-bg: rgba(207, 34, 46, 0.08);
+  --glass: rgba(255, 255, 255, 0.9);
+  --glass-border: rgba(208, 215, 222, 0.8);
+  --shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.07);
+}
+
+/* ============================================================
+   基础重置
+   ============================================================ */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html { font-size: 16px; scroll-behavior: smooth; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC',
+               'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.5;
+  transition: background var(--transition), color var(--transition);
+  overflow-x: hidden;
+}
+
+button { font-family: inherit; cursor: pointer; border: none; background: none; }
+input, select, textarea { font-family: inherit; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+svg { stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ============================================================
+   工具类
+   ============================================================ */
+.hidden { display: none !important; }
+.mono { font-family: 'SF Mono', 'Consolas', 'JetBrains Mono', 'Fira Code', monospace; }
+.fullscreen-center {
+  position: fixed; inset: 0; display: flex;
+  align-items: center; justify-content: center;
+  background: var(--bg); z-index: 100;
+}
+
+/* ============================================================
+   加载动画
+   ============================================================ */
+.loading-logo {
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+}
+.logo-icon { width: 64px; height: 64px; }
+.spinning { animation: spin 1.5s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text { color: var(--text-secondary); font-size: 14px; }
+
+/* ============================================================
+   锁屏
+   ============================================================ */
+.lock-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 40px;
+  margin: 16px;
+}
+
+.glass-card {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: var(--shadow);
+}
+
+.lock-header {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 8px; margin-bottom: 32px; text-align: center;
+}
+.lock-logo { width: 56px; height: 56px; }
+.lock-title { font-size: 24px; font-weight: 700; letter-spacing: -0.3px; }
+.lock-subtitle { color: var(--text-secondary); font-size: 14px; }
+
+.lock-form { display: flex; flex-direction: column; gap: 16px; }
+.lock-footer { margin-top: 24px; text-align: center; }
+.badge-zero {
+  font-size: 12px; color: var(--text-secondary);
+  padding: 6px 12px; border-radius: 20px;
+  border: 1px solid var(--border);
+  display: inline-block;
+}
+
+/* ============================================================
+   表单元素
+   ============================================================ */
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group label {
+  font-size: 13px; font-weight: 500; color: var(--text-secondary);
+}
+
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+input[type="text"],
+input[type="password"],
+input[type="email"],
+select {
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 14px;
+  transition: border-color var(--transition), box-shadow var(--transition);
+  outline: none;
+  width: 100%;
+}
+input:focus, select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+select { cursor: pointer; }
+select option { background: var(--bg-secondary); }
+
+.input-wrapper {
+  position: relative;
+  display: flex; align-items: center;
+}
+.input-wrapper input { padding-right: 44px; }
+.eye-btn {
+  position: absolute; right: 10px;
+  width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-muted); border-radius: var(--radius-xs);
+  transition: color var(--transition);
+}
+.eye-btn:hover { color: var(--text); }
+.eye-btn svg { width: 16px; height: 16px; }
+
+/* ============================================================
+   密码强度指示
+   ============================================================ */
+.password-strength {
+  height: 4px; border-radius: 2px;
+  background: var(--border); overflow: hidden;
+  transition: all var(--transition);
+}
+.password-strength::after {
+  content: ''; display: block; height: 100%;
+  border-radius: 2px; transition: width 0.3s ease, background 0.3s ease;
+  width: var(--strength-width, 0%);
+  background: var(--strength-color, var(--border));
+}
+
+/* ============================================================
+   按钮
+   ============================================================ */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 20px; border-radius: var(--radius-sm);
+  font-size: 14px; font-weight: 500;
+  transition: all var(--transition); cursor: pointer;
+  border: 1px solid transparent; white-space: nowrap;
+}
+.btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+.btn-primary {
+  background: var(--accent); color: #fff; border-color: var(--accent);
+}
+.btn-primary:hover {
+  background: var(--accent-hover); border-color: var(--accent-hover);
+  transform: translateY(-1px); box-shadow: 0 4px 12px rgba(88, 166, 255, 0.3);
+}
+.btn-primary:active { transform: translateY(0); }
+
+.btn-ghost {
+  background: transparent; color: var(--text-secondary);
+  border-color: var(--border);
+}
+.btn-ghost:hover {
+  background: var(--bg-tertiary); color: var(--text);
+  border-color: var(--border-light);
+}
+
+.btn-danger {
+  background: var(--red-bg); color: var(--red); border-color: var(--red);
+}
+.btn-danger:hover {
+  background: var(--red); color: #fff;
+}
+
+.btn-full { width: 100%; justify-content: center; }
+
+.btn-add {
+  background: var(--accent); color: #fff; border-color: var(--accent);
+  padding: 8px 16px; font-size: 13px;
+}
+.btn-add:hover { background: var(--accent-hover); }
+.btn-add svg { width: 14px; height: 14px; }
+
+.icon-btn {
+  width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-xs); color: var(--text-secondary);
+  transition: all var(--transition);
+}
+.icon-btn:hover { background: var(--bg-tertiary); color: var(--text); }
+.icon-btn svg { width: 18px; height: 18px; }
+
+/* ============================================================
+   应用头部
+   ============================================================ */
+.app-header {
+  position: sticky; top: 0; z-index: 50;
+  height: var(--header-h);
+  display: flex; align-items: center; gap: 16px;
+  padding: 0 24px;
+  background: var(--glass);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.header-left {
+  display: flex; align-items: center; gap: 10px;
+  flex-shrink: 0;
+}
+.header-logo { width: 28px; height: 28px; }
+.header-title { font-size: 18px; font-weight: 700; white-space: nowrap; }
+
+.account-count {
+  background: var(--accent-bg); color: var(--accent);
+  border: 1px solid var(--accent-border);
+  font-size: 11px; font-weight: 600; padding: 2px 8px;
+  border-radius: 12px; min-width: 24px; text-align: center;
+}
+
+.header-center { flex: 1; min-width: 0; max-width: 400px; }
+
+.search-box {
+  position: relative; display: flex; align-items: center;
+}
+.search-icon {
+  position: absolute; left: 10px;
+  width: 16px; height: 16px; color: var(--text-muted);
+  stroke-width: 2;
+}
+.search-box input {
+  width: 100%; padding: 8px 36px 8px 34px;
+  font-size: 13px; border-radius: 20px;
+  background: var(--bg-tertiary); border-color: var(--border);
+}
+.search-clear {
+  position: absolute; right: 10px;
+  color: var(--text-muted); font-size: 18px; line-height: 1;
+  transition: color var(--transition);
+}
+.search-clear:hover { color: var(--text); }
+
+.header-right {
+  display: flex; align-items: center; gap: 8px;
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   主内容区
+   ============================================================ */
+.app-main {
+  padding: 24px;
+  min-height: calc(100vh - var(--header-h) - var(--footer-h));
+  max-width: 1400px; margin: 0 auto;
+}
+
+/* ============================================================
+   Token 卡片网格
+   ============================================================ */
+.token-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+/* Token 卡片 */
+.token-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+  transition: transform var(--transition), box-shadow var(--transition),
+              border-color var(--transition);
+  cursor: default;
+}
+.token-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--card-accent, var(--accent));
+  opacity: 0.8;
+}
+.token-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+  border-color: var(--border-light);
+  background: var(--card-hover);
+}
+
+.token-card-header {
+  display: flex; align-items: flex-start;
+  justify-content: space-between; gap: 12px;
+  margin-bottom: 16px;
+}
+.token-card-info { flex: 1; min-width: 0; }
+.token-issuer {
+  font-size: 11px; font-weight: 600;
+  color: var(--card-accent, var(--accent));
+  text-transform: uppercase; letter-spacing: 0.5px;
+  margin-bottom: 2px;
+}
+.token-name {
+  font-size: 15px; font-weight: 600;
+  color: var(--text); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+
+.token-actions {
+  display: flex; gap: 4px;
+  opacity: 0; transition: opacity var(--transition);
+}
+.token-card:hover .token-actions { opacity: 1; }
+.token-action-btn {
+  width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-xs);
+  color: var(--text-muted);
+  transition: all var(--transition);
+}
+.token-action-btn:hover { background: var(--bg-tertiary); color: var(--text); }
+.token-action-btn.delete:hover { background: var(--red-bg); color: var(--red); }
+.token-action-btn svg { width: 14px; height: 14px; }
+
+/* OTP 代码 */
+.token-code-row {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 12px;
+}
+.token-code {
+  font-family: 'SF Mono', 'Consolas', 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 32px; font-weight: 700;
+  letter-spacing: 4px; color: var(--text);
+  user-select: none; flex: 1;
+  transition: color 0.15s ease;
+}
+.token-code.expiring { color: var(--red); }
+
+.copy-btn {
+  width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  transition: all var(--transition);
+  flex-shrink: 0;
+}
+.copy-btn:hover {
+  background: var(--accent-bg); color: var(--accent);
+  border-color: var(--accent-border);
+}
+.copy-btn.copied {
+  background: var(--green-bg); color: var(--green);
+  border-color: var(--green);
+}
+.copy-btn svg { width: 15px; height: 15px; }
+
+/* 进度条 */
+.token-progress-row {
+  display: flex; align-items: center; gap: 8px;
+}
+.progress-bar-track {
+  flex: 1; height: 4px;
+  background: var(--border); border-radius: 2px; overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%; border-radius: 2px;
+  background: var(--card-accent, var(--accent));
+  transition: width 1s linear, background 0.5s ease;
+}
+.progress-bar-fill.expiring { background: var(--red); }
+.token-timer {
+  font-size: 12px; font-weight: 600; min-width: 24px;
+  text-align: right; color: var(--text-secondary);
+  font-family: 'SF Mono', 'Consolas', monospace;
+  transition: color 0.3s ease;
+}
+.token-timer.expiring { color: var(--red); }
+
+/* ============================================================
+   空状态
+   ============================================================ */
+.empty-state {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 16px; padding: 80px 24px;
+  text-align: center;
+}
+.empty-icon { width: 80px; height: 80px; opacity: 0.5; }
+.empty-state h2 { font-size: 20px; font-weight: 600; color: var(--text-secondary); }
+.empty-state p { color: var(--text-muted); font-size: 14px; line-height: 1.7; }
+
+/* ============================================================
+   底部 Footer
+   ============================================================ */
+.app-footer {
+  height: var(--footer-h);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px;
+  border-top: 1px solid var(--border);
+  font-size: 12px; color: var(--text-muted);
+}
+.footer-security {
+  display: flex; align-items: center; gap: 6px;
+}
+.footer-security svg { width: 13px; height: 13px; }
+.footer-coffee {
+  color: var(--text-muted);
+  transition: color var(--transition);
+  padding: 6px 12px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+}
+.footer-coffee:hover {
+  color: var(--text); border-color: var(--orange);
+  text-decoration: none; background: rgba(227,179,65,0.08);
+}
+
+/* ============================================================
+   Modal 通用
+   ============================================================ */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+  animation: fadeIn 0.15s ease;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.modal-card {
+  width: 100%; max-width: 520px;
+  max-height: 90vh; overflow-y: auto;
+  padding: 28px;
+  animation: slideUp 0.2s ease;
+}
+@keyframes slideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.confirm-card { max-width: 380px; }
+.confirm-card h3 { margin-bottom: 8px; font-size: 18px; }
+.confirm-card p { color: var(--text-secondary); margin-bottom: 20px; }
+
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 24px;
+}
+.modal-header h2 { font-size: 20px; font-weight: 700; }
+.modal-close { flex-shrink: 0; }
+
+.modal-actions {
+  display: flex; gap: 10px; justify-content: flex-end;
+  margin-top: 20px;
+}
+
+/* ============================================================
+   Tab
+   ============================================================ */
+.tab-bar {
+  display: flex; gap: 4px;
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-sm);
+  padding: 4px; margin-bottom: 20px;
+}
+.tab-btn {
+  flex: 1; padding: 8px 12px;
+  border-radius: var(--radius-xs);
+  font-size: 13px; font-weight: 500;
+  color: var(--text-secondary);
+  transition: all var(--transition);
+}
+.tab-btn.active {
+  background: var(--card-bg); color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ============================================================
+   QR 上传拖拽区
+   ============================================================ */
+.drop-zone {
+  border: 2px dashed var(--border-light);
+  border-radius: var(--radius);
+  padding: 40px 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all var(--transition);
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.drop-zone:hover,
+.drop-zone.drag-over {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+.drop-icon { width: 64px; height: 64px; margin-bottom: 8px; }
+.drop-text { font-size: 15px; font-weight: 500; color: var(--text); }
+.drop-sub { font-size: 13px; color: var(--text-secondary); }
+
+.qr-result {
+  margin-top: 16px; padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 13px; line-height: 1.6;
+}
+.qr-result.success {
+  background: var(--green-bg); color: var(--green);
+  border: 1px solid rgba(63, 185, 80, 0.3);
+}
+.qr-result.error {
+  background: var(--red-bg); color: var(--red);
+  border: 1px solid rgba(248, 81, 73, 0.3);
+}
+
+/* ============================================================
+   摄像头
+   ============================================================ */
+.camera-container {
+  position: relative; border-radius: var(--radius);
+  overflow: hidden; background: #000; aspect-ratio: 4/3;
+  max-height: 300px;
+}
+.camera-video {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.camera-overlay {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 12px;
+}
+.scan-frame {
+  width: 160px; height: 160px;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 4000px rgba(0,0,0,0.4);
+  animation: scanPulse 2s ease-in-out infinite;
+}
+@keyframes scanPulse {
+  0%, 100% { border-color: var(--accent); }
+  50% { border-color: var(--accent-hover); box-shadow: 0 0 0 4000px rgba(0,0,0,0.4), 0 0 20px var(--accent); }
+}
+.scan-hint {
+  font-size: 13px; color: rgba(255,255,255,0.8);
+  background: rgba(0,0,0,0.5); padding: 6px 12px; border-radius: 20px;
+}
+.camera-controls {
+  display: flex; gap: 10px; margin-top: 12px; justify-content: center;
+}
+
+/* ============================================================
+   设置面板
+   ============================================================ */
+.settings-sections { display: flex; flex-direction: column; gap: 24px; }
+.settings-section {
+  padding: 20px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.section-title {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 15px; font-weight: 600; margin-bottom: 8px;
+}
+.section-title svg { width: 16px; height: 16px; color: var(--accent); }
+.section-title.danger { color: var(--red); }
+.section-title.danger svg { color: var(--red); }
+.section-desc { font-size: 13px; color: var(--text-secondary); margin-bottom: 14px; line-height: 1.6; }
+.section-desc.danger { color: var(--red); opacity: 0.8; }
+.danger-section { border-color: rgba(248, 81, 73, 0.2); background: rgba(248, 81, 73, 0.03); }
+
+.import-area { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.import-filename { font-size: 13px; color: var(--text-secondary); font-style: italic; }
+
+.result-msg {
+  padding: 10px 14px; border-radius: var(--radius-xs);
+  font-size: 13px; margin-top: 10px;
+}
+.result-msg.success { background: var(--green-bg); color: var(--green); }
+.result-msg.error { background: var(--red-bg); color: var(--red); }
+
+/* ============================================================
+   错误提示
+   ============================================================ */
+.error-msg {
+  padding: 8px 12px; border-radius: var(--radius-xs);
+  font-size: 13px; color: var(--red);
+  background: var(--red-bg); border: 1px solid rgba(248,81,73,0.3);
+}
+.hint-text {
+  font-size: 12px; color: var(--text-muted);
+  text-align: center;
+}
+
+/* ============================================================
+   Toast 通知
+   ============================================================ */
+.toast-container {
+  position: fixed; bottom: 24px; right: 24px;
+  z-index: 500; display: flex; flex-direction: column;
+  gap: 8px; pointer-events: none;
+}
+.toast {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 16px; border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 500;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  animation: toastIn 0.25s ease;
+  pointer-events: auto; min-width: 200px; max-width: 320px;
+}
+.toast.success { border-color: rgba(63,185,80,0.4); }
+.toast.error { border-color: rgba(248,81,73,0.4); }
+.toast-icon { width: 16px; height: 16px; flex-shrink: 0; }
+.toast.success .toast-icon { color: var(--green); }
+.toast.error .toast-icon { color: var(--red); }
+.toast.info .toast-icon { color: var(--accent); }
+@keyframes toastIn {
+  from { transform: translateX(20px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes toastOut {
+  from { transform: translateX(0); opacity: 1; max-height: 60px; margin-bottom: 0; }
+  to { transform: translateX(20px); opacity: 0; max-height: 0; margin-bottom: -8px; }
+}
+.toast.removing { animation: toastOut 0.25s ease forwards; }
+
+/* ============================================================
+   响应式
+   ============================================================ */
+@media (max-width: 768px) {
+  .app-header { padding: 0 16px; gap: 10px; }
+  .header-title { font-size: 16px; }
+  .app-main { padding: 16px; }
+  .token-grid { grid-template-columns: 1fr; }
+  .header-center { display: none; }
+  .form-grid, .form-row { grid-template-columns: 1fr; }
+  .btn-add span { display: none; }
+  .app-footer { flex-direction: column; height: auto; padding: 12px 16px; gap: 8px; text-align: center; }
+}
+
+@media (max-width: 480px) {
+  .lock-card { padding: 24px 20px; }
+  .modal-card { padding: 20px; }
+  .token-code { font-size: 26px; letter-spacing: 2px; }
+}
+
+/* ============================================================
+   滚动条
+   ============================================================ */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* ============================================================
+   动画：卡片进入
+   ============================================================ */
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.token-card { animation: cardIn 0.25s ease forwards; }
+
+/* ============================================================
+   PWA 安装提示横幅（可选）
+   ============================================================ */
+.pwa-banner {
+  position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+  background: var(--card-bg); border: 1px solid var(--accent-border);
+  border-radius: var(--radius); padding: 12px 20px;
+  display: flex; align-items: center; gap: 12px;
+  box-shadow: var(--shadow); z-index: 300;
+  animation: slideUp 0.3s ease;
+}
+.pwa-banner p { font-size: 13px; }
+.pwa-banner button { font-size: 13px; padding: 6px 14px; }

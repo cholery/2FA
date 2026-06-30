@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head><title>Icon Generator</title></head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const sizes = [72, 96, 128, 144, 152, 192, 384, 512];
+
+function drawIcon(size) {
+  const c = document.getElementById('c');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  const r = size * 0.1875; // border-radius
+
+  // Background
+  ctx.fillStyle = '#0d1117';
+  roundRect(ctx, 0, 0, size, size, r);
+  ctx.fill();
+
+  // Shield body
+  const cx = size / 2, cy = size / 2;
+  const s = size / 512;
+
+  // Lock body (rect)
+  ctx.strokeStyle = '#58a6ff';
+  ctx.lineWidth = 14 * s;
+  ctx.fillStyle = 'rgba(88,166,255,0.15)';
+  roundRect(ctx, 136*s, 256*s, 240*s, 160*s, 24*s);
+  ctx.fill();
+  roundRect(ctx, 136*s, 256*s, 240*s, 160*s, 24*s);
+  ctx.stroke();
+
+  // Lock shackle
+  ctx.beginPath();
+  ctx.arc(256*s, 192*s, 80*s, Math.PI, 0);
+  ctx.lineTo(336*s, 256*s);
+  ctx.moveTo(176*s, 256*s);
+  ctx.lineTo(176*s, 192*s);
+  ctx.lineWidth = 18 * s;
+  ctx.strokeStyle = '#58a6ff';
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // Keyhole circle
+  ctx.beginPath();
+  ctx.arc(256*s, 336*s, 28*s, 0, Math.PI*2);
+  ctx.fillStyle = '#58a6ff';
+  ctx.fill();
+
+  // Keyhole stem
+  ctx.fillStyle = '#58a6ff';
+  roundRect(ctx, 242*s, 336*s, 28*s, 40*s, 8*s);
+  ctx.fill();
+
+  return c.toDataURL('image/png');
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+
+const links = [];
+for (const size of sizes) {
+  const dataUrl = drawIcon(size);
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = `icon-${size}.png`;
+  a.textContent = `Download ${size}x${size}`;
+  a.style.display = 'block';
+  document.body.appendChild(a);
+}
+</script>
+</body>
+</html>
