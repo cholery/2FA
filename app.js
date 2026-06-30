@@ -1,722 +1,655 @@
 /* ============================================================
-   2FA Vault — 本地 2FA 验证码管理器
-   默认无密码直接使用；加密保护可选开启
+   2FA Vault — 简洁版
+   顶部：粘贴密钥 → 立即显示验证码
+   底部：可选隐私账号管理（AES-256 加密）
+   多语言：中文 / English
    ============================================================ */
 'use strict';
 
-const STORAGE_KEY  = '2fa_vault_accounts';
+// ============================================================
+// 多语言
+// ============================================================
+const LANGS = {
+  zh: {
+    title:'2FA Vault',secretLabel:'* 2FA Secret',generateBtn:'Submit',
+    codeLabel:'* 2FA Code',codePlaceholder:'6位验证码 / 6-digit code',
+    validCode:'验证码有效',copyBtn:'Copy',
+    privacyTitle:'隐私账号管理',
+    introTitle:'🔒 什么是隐私账号管理？',
+    step1Title:'设置主密码',step1Desc:'创建一个只有您知道的主密码，用于加密存储所有 2FA 密钥',
+    step2Title:'添加账号',step2Desc:'输入账号名称和密钥，数据用 AES-256 加密后保存在本机浏览器，不上传任何服务器',
+    step3Title:'随时查看',step3Desc:'下次打开页面输入主密码解锁，所有账号验证码实时显示，无需重复输入密钥',
+    step4Title:'零知识安全',step4Desc:'主密码从不上传，数据永不离开您的设备，完全离线可用',
+    setupTitle:'首次使用 · 设置主密码',setupDesc:'主密码用于加密您的 2FA 密钥，请务必牢记，无法找回',
+    unlockTitle:'解锁保险库',unlockDesc:'输入主密码解锁，查看和管理已保存的 2FA 账号',
+    passwordLabel:'主密码',confirmLabel:'确认密码',
+    createVaultBtn:'创建加密保险库',unlockBtn:'解锁',
+    alreadyHave:'已有保险库？',unlockLink:'点此解锁',
+    wrongPw:'密码错误，请重试',resetLink:'重置保险库（清除所有数据）',
+    encBadge:'AES-256 加密',
+    addAccountBtn:'添加账号',exportBtn:'导出备份',importBtn:'导入备份',lockBtn:'锁定',
+    addAccountTitle:'添加新账号',accountNameLabel:'账号名称 *',issuerLabel:'服务商（可选）',
+    secretLabel2:'密钥 (Secret Key) *',previewLabel:'预览：',
+    cancelBtn:'取消',saveBtn:'保存账号',confirmBtn:'确认',
+    importPwTitle:'备份文件主密码',importPwDesc:'此备份已加密，请输入备份时使用的主密码（无加密则留空）',
+    vaultEmpty:'还没有保存任何账号，点击"添加账号"开始',
+    footerNote:'数据仅保存在本机浏览器 · 完全离线 · 不收集任何信息',
+    coffeeBtn:'请我喝杯咖啡',
+    copied:'已复制',invalidKey:'密钥格式无效',genFailed:'生成失败：',
+    saved:'已保存',deleted:'已删除',lockTip:'已锁定',
+    exportOk:'备份已下载',importOk:'导入成功',importFail:'导入失败：',
+    pwMismatch:'两次密码不一致',pwShort:'密码至少 8 位',
+    encEnabled:'加密保护已开启 🔐',encDisabled:'加密已关闭',
+    confirmDelete:'确认删除',confirmDeleteMsg:'确定删除这个账号？',
+    confirmReset:'重置保险库',confirmResetMsg:'这将永久删除所有数据，无法恢复！',
+    pwChanged:'密码已更新',
+  },
+  en: {
+    title:'2FA Vault',secretLabel:'* 2FA Secret',generateBtn:'Submit',
+    codeLabel:'* 2FA Code',codePlaceholder:'6-digit code',
+    validCode:'Code Valid',copyBtn:'Copy',
+    privacyTitle:'Privacy Account Manager',
+    introTitle:'🔒 What is Privacy Account Manager?',
+    step1Title:'Set Master Password',step1Desc:'Create a master password only you know, used to encrypt all your 2FA secrets.',
+    step2Title:'Add Accounts',step2Desc:'Enter account name and secret key. Data is AES-256 encrypted and stored locally — never sent to any server.',
+    step3Title:'Access Anytime',step3Desc:'Next time, enter your master password to unlock. All codes are shown in real time — no need to re-enter keys.',
+    step4Title:'Zero-Knowledge Security',step4Desc:'Your master password is never uploaded. Data never leaves your device. Works fully offline.',
+    setupTitle:'First Time · Set Master Password',setupDesc:'Master password encrypts your 2FA secrets. Please memorize it — it cannot be recovered.',
+    unlockTitle:'Unlock Vault',unlockDesc:'Enter master password to unlock and manage your saved 2FA accounts.',
+    passwordLabel:'Master Password',confirmLabel:'Confirm Password',
+    createVaultBtn:'Create Encrypted Vault',unlockBtn:'Unlock',
+    alreadyHave:'Already have a vault?',unlockLink:'Unlock here',
+    wrongPw:'Wrong password, please try again',resetLink:'Reset vault (delete all data)',
+    encBadge:'AES-256 Encrypted',
+    addAccountBtn:'Add Account',exportBtn:'Export Backup',importBtn:'Import Backup',lockBtn:'Lock',
+    addAccountTitle:'Add New Account',accountNameLabel:'Account Name *',issuerLabel:'Issuer (optional)',
+    secretLabel2:'Secret Key *',previewLabel:'Preview: ',
+    cancelBtn:'Cancel',saveBtn:'Save Account',confirmBtn:'Confirm',
+    importPwTitle:'Backup Password',importPwDesc:'This backup is encrypted. Enter the master password used when exporting (leave blank if unencrypted).',
+    vaultEmpty:'No accounts saved yet. Click "Add Account" to get started.',
+    footerNote:'Data stored locally only · Fully offline · No data collection',
+    coffeeBtn:'Buy Me a Coffee',
+    copied:'Copied!',invalidKey:'Invalid secret key format',genFailed:'Generation failed: ',
+    saved:'Saved',deleted:'Deleted',lockTip:'Locked',
+    exportOk:'Backup downloaded',importOk:'Import successful',importFail:'Import failed: ',
+    pwMismatch:'Passwords do not match',pwShort:'Password must be at least 8 characters',
+    encEnabled:'Encryption enabled 🔐',encDisabled:'Encryption disabled',
+    confirmDelete:'Confirm Delete',confirmDeleteMsg:'Delete this account permanently?',
+    confirmReset:'Reset Vault',confirmResetMsg:'This will permanently delete all data. Cannot be undone!',
+    pwChanged:'Password updated',
+  }
+};
+
+let lang = 'zh';
+const t = k => LANGS[lang][k] || LANGS.zh[k] || k;
+
+function applyLang(l) {
+  lang = l;
+  document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('active', b.dataset.lang === l));
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.dataset.i18n;
+    if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.placeholder = t(key);
+    else el.textContent = t(key);
+  });
+  document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en';
+}
+
+// ============================================================
+// 常量 & 状态
+// ============================================================
 const CRYPTO_KEY   = '2fa_vault_encrypted';
+const STORAGE_KEY  = '2fa_vault_accounts';
 const SETTINGS_KEY = '2fa_vault_settings';
 const PBKDF2_ITER  = 310000;
-const SALT_LEN     = 16;
-const IV_LEN       = 12;
-const RING_CIRC    = 213.63; // 2π×34
+const RING_CIRC    = 113.1; // 2π×18
 
-const CARD_COLORS = [
-  { accent: '#818cf8', color: '#818cf8' },
-  { accent: '#34d399', color: '#34d399' },
-  { accent: '#fb923c', color: '#fb923c' },
-  { accent: '#f472b6', color: '#f472b6' },
-  { accent: '#38bdf8', color: '#38bdf8' },
-  { accent: '#a78bfa', color: '#a78bfa' },
-  { accent: '#fbbf24', color: '#fbbf24' },
-  { accent: '#4ade80', color: '#4ade80' },
-];
+const COLORS = ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#f97316','#84cc16'];
 
 let state = {
+  lang: 'zh', theme: 'light',
+  mainCode: '', mainSecret: '',
+  mainTickId: null, previewTickId: null, vaultTickId: null,
+  isUnlocked: false, masterKey: null,
   accounts: [],
-  isEncrypted: false,
-  masterKey: null,
-  theme: 'dark',
-  tickInterval: null,
-  previewTickInterval: null,
-  cameraStream: null,
-  cameraInterval: null,
-  confirmResolve: null,
-  deferredInstall: null,
-  importFile: null,
+  confirmResolve: null, importPendingFile: null,
 };
 
 const $ = id => document.getElementById(id);
-const show = el => { if (typeof el === 'string') el = $(el); el?.classList.remove('hidden'); };
-const hide = el => { if (typeof el === 'string') el = $(el); el?.classList.add('hidden'); };
-const generateId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const escHtml = s => { const d = document.createElement('div'); d.appendChild(document.createTextNode(s)); return d.innerHTML; };
+const show = el => { if (typeof el==='string') el=$(el); el?.classList.remove('hidden'); };
+const hide = el => { if (typeof el==='string') el=$(el); el?.classList.add('hidden'); };
+const generateId = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const escHtml = s => { const d=document.createElement('div'); d.appendChild(document.createTextNode(s)); return d.innerHTML; };
 const b64enc = b => btoa(String.fromCharCode(...b));
 const b64dec = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const getColor = id => { let h=0; for(const c of id) h=(h*31+c.charCodeAt(0))|0; return COLORS[Math.abs(h)%COLORS.length]; };
+const loadSettings = () => { try{return JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');}catch{return{};} };
+const saveSettings = o => localStorage.setItem(SETTINGS_KEY, JSON.stringify({...loadSettings(),...o}));
 
-function getCardTheme(id) {
-  let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) | 0;
-  return CARD_COLORS[Math.abs(h) % CARD_COLORS.length];
+// ============================================================
+// BASE32 & TOTP
+// ============================================================
+function base32Decode(s) {
+  const a='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const c=s.toUpperCase().replace(/\s|=/g,'');
+  let bits=0,val=0,i=0; const out=new Uint8Array(Math.ceil(c.length*5/8));
+  for(const ch of c){const idx=a.indexOf(ch);if(idx<0)throw new Error(`invalid char: ${ch}`);val=(val<<5)|idx;bits+=5;if(bits>=8){out[i++]=(val>>>(bits-8))&0xff;bits-=8;}}
+  return out.slice(0,i);
 }
-
-// ============================================================
-// BASE32
-// ============================================================
-function base32Decode(input) {
-  const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-  const s = input.toUpperCase().replace(/\s|=/g, '');
-  let bits = 0, val = 0, idx = 0;
-  const out = new Uint8Array(Math.ceil(s.length * 5 / 8));
-  for (const ch of s) {
-    const i = a.indexOf(ch);
-    if (i < 0) throw new Error(`无效字符: ${ch}`);
-    val = (val << 5) | i; bits += 5;
-    if (bits >= 8) { out[idx++] = (val >>> (bits - 8)) & 0xff; bits -= 8; }
-  }
-  return out.slice(0, idx);
+async function totp(secret,digits=6,period=30,algo='SHA-1'){
+  const key=base32Decode(secret.replace(/\s/g,''));
+  const counter=Math.floor(Date.now()/1000/period);
+  const buf=new ArrayBuffer(8); new DataView(buf).setUint32(4,counter>>>0,false);
+  const ck=await crypto.subtle.importKey('raw',key,{name:'HMAC',hash:algo},false,['sign']);
+  const sig=new Uint8Array(await crypto.subtle.sign('HMAC',ck,buf));
+  const off=sig[sig.length-1]&0xf;
+  const code=(((sig[off]&0x7f)<<24)|((sig[off+1]&0xff)<<16)|((sig[off+2]&0xff)<<8)|(sig[off+3]&0xff))%(10**digits);
+  return code.toString().padStart(digits,'0');
 }
-
-// ============================================================
-// TOTP (RFC 6238)
-// ============================================================
-async function generateTOTP(secret, digits = 6, period = 30, algorithm = 'SHA-1') {
-  const key = base32Decode(secret.replace(/\s/g, ''));
-  const counter = Math.floor(Date.now() / 1000 / period);
-  const buf = new ArrayBuffer(8);
-  new DataView(buf).setUint32(4, counter >>> 0, false);
-  const ck = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: algorithm || 'SHA-1' }, false, ['sign']);
-  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', ck, buf));
-  const off = sig[sig.length - 1] & 0x0f;
-  const code = (((sig[off] & 0x7f) << 24) | ((sig[off+1] & 0xff) << 16) | ((sig[off+2] & 0xff) << 8) | (sig[off+3] & 0xff)) % (10 ** digits);
-  return code.toString().padStart(digits, '0');
-}
-
-const getCountdown = (period = 30) => period - (Math.floor(Date.now() / 1000) % period);
-const fmtCode = code => code.length === 6 ? `${code.slice(0,3)} ${code.slice(3)}` : `${code.slice(0,4)} ${code.slice(4)}`;
+const cd = (p=30) => p-(Math.floor(Date.now()/1000)%p);
+const fmt = c => c.length===6?`${c.slice(0,3)} ${c.slice(3)}`:`${c.slice(0,4)} ${c.slice(4)}`;
 
 // ============================================================
 // 加密
 // ============================================================
-async function deriveKey(pw, salt) {
-  const raw = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: PBKDF2_ITER, hash: 'SHA-256' }, raw, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+async function deriveKey(pw,salt){
+  const r=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:PBKDF2_ITER,hash:'SHA-256'},r,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
 }
-async function encryptData(data, key) {
-  const iv = crypto.getRandomValues(new Uint8Array(IV_LEN));
-  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(data)));
-  const r = new Uint8Array(IV_LEN + ct.byteLength); r.set(iv); r.set(new Uint8Array(ct), IV_LEN);
-  return b64enc(r);
+async function encData(data,key){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(data)));
+  const r=new Uint8Array(12+ct.byteLength); r.set(iv); r.set(new Uint8Array(ct),12); return b64enc(r);
 }
-async function decryptData(b64, key) {
-  const buf = b64dec(b64);
-  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, IV_LEN) }, key, buf.slice(IV_LEN));
+async function decData(b64,key){
+  const buf=b64dec(b64);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12));
   return JSON.parse(new TextDecoder().decode(pt));
 }
-async function hashPw(pw, salt) {
-  const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: PBKDF2_ITER, hash: 'SHA-256' }, km, 256);
+async function hashPw(pw,salt){
+  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:PBKDF2_ITER,hash:'SHA-256'},km,256);
   return b64enc(new Uint8Array(bits));
-}
-
-// ============================================================
-// 存储
-// ============================================================
-const loadSettings = () => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); } catch { return {}; } };
-const saveSettings = o => { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...loadSettings(), ...o })); };
-const loadPlain = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; } };
-const savePlain = a => localStorage.setItem(STORAGE_KEY, JSON.stringify(a));
-
-async function persist() {
-  if (state.isEncrypted && state.masterKey) {
-    const raw = JSON.parse(localStorage.getItem(CRYPTO_KEY) || '{}');
-    raw.data = await encryptData(state.accounts, state.masterKey);
-    localStorage.setItem(CRYPTO_KEY, JSON.stringify(raw));
-  } else {
-    savePlain(state.accounts);
-  }
-}
-
-// ============================================================
-// 主题
-// ============================================================
-function applyTheme(t) {
-  document.documentElement.setAttribute('data-theme', t);
-  state.theme = t;
-  const m = document.querySelector('.icon-moon'), s = document.querySelector('.icon-sun');
-  t === 'dark' ? (show(m), hide(s)) : (hide(m), show(s));
-  saveSettings({ theme: t });
 }
 
 // ============================================================
 // Toast
 // ============================================================
-function toast(msg, type = 'info', dur = 2600) {
-  const icons = { success: '<polyline points="20 6 9 17 4 12"/>', error: '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>', info: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>' };
-  const t = document.createElement('div');
-  t.className = `toast ${type}`;
-  t.innerHTML = `<svg class="toast-icon" viewBox="0 0 24 24">${icons[type]||icons.info}</svg><span>${msg}</span>`;
-  $('toast-container').appendChild(t);
-  setTimeout(() => { t.classList.add('removing'); setTimeout(() => t.remove(), 220); }, dur);
+let toastTimer=null;
+function showToast(msg,dur=2200){
+  const el=$('toast'); el.textContent=msg; show(el);
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>hide(el),dur);
 }
 
 // ============================================================
 // 确认对话框
 // ============================================================
-const confirm = (title, msg) => new Promise(res => {
-  $('confirm-title').textContent = title;
-  $('confirm-message').textContent = msg;
-  show('confirm-overlay');
-  state.confirmResolve = res;
+const confirm=(title,msg)=>new Promise(res=>{
+  $('confirm-title').textContent=title; $('confirm-msg').textContent=msg;
+  show('confirm-overlay'); state.confirmResolve=res;
 });
 
 // ============================================================
-// 视图
+// 主题
 // ============================================================
-function showView(v) {
-  hide('loading-screen'); hide('lock-screen'); hide('app');
-  v === 'lock' ? show('lock-screen') : v === 'app' ? show('app') : show('loading-screen');
-}
-
-function updateFooter() {
-  const el = $('footer-security-badge');
-  if (state.isEncrypted) {
-    el.innerHTML = `<svg viewBox="0 0 16 16"><path d="M8 1l6 2.5v4C14 11 11.5 14 8 15 4.5 14 2 11 2 7.5v-4L8 1z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>AES-256 加密已开启`;
-    el.className = 'footer-left enc';
-  } else {
-    el.innerHTML = `<svg viewBox="0 0 16 16"><path d="M8 1l6 2.5v4C14 11 11.5 14 8 15 4.5 14 2 11 2 7.5v-4L8 1z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>数据仅保存在本机 · 离线可用`;
-    el.className = 'footer-left';
-  }
+function applyTheme(th){
+  document.documentElement.setAttribute('data-theme',th); state.theme=th;
+  const m=document.querySelector('.icon-moon'),s=document.querySelector('.icon-sun');
+  th==='dark'?(show(m),hide(s)):(hide(m),show(s));
+  saveSettings({theme:th});
 }
 
 // ============================================================
-// 初始化
+// 主工具：生成验证码
 // ============================================================
-async function init() {
-  const s = loadSettings();
-  applyTheme(s.theme || (window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'));
-  show('loading-screen');
-
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js').then(reg => {
-      reg.addEventListener('updatefound', () => {
-        const nw = reg.installing;
-        nw?.addEventListener('statechange', () => {
-          if (nw.state === 'installed' && navigator.serviceWorker.controller) { nw.postMessage({ type: 'SKIP_WAITING' }); location.reload(); }
-        });
-      });
-    }).catch(() => {});
-  }
-  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); state.deferredInstall = e; showPwaBanner(); });
-
-  await new Promise(r => setTimeout(r, 500));
-
-  const cryptoRaw = localStorage.getItem(CRYPTO_KEY);
-  if (s.encrypted && cryptoRaw) {
-    state.isEncrypted = true;
-    showView('lock');
-    $('unlock-password').focus();
-  } else {
-    state.isEncrypted = false;
-    state.accounts = loadPlain();
-    enterApp();
-  }
+async function handleGenerate(){
+  const secret=$('secret-input').value.trim();
+  if(!secret){showToast(t('invalidKey'));return;}
+  try{
+    const code=await totp(secret);
+    state.mainCode=code; state.mainSecret=secret;
+    showCode(code); startMainTick(secret);
+  }catch(e){showToast(t('genFailed')+e.message);}
 }
 
-function enterApp() {
-  showView('app');
-  updateFooter();
-  updateEncryptUI();
-  renderAccounts();
-  startTick();
+function showCode(code){
+  const rem=cd();
+  $('code-display').textContent=fmt(code);
+  $('ring-sec').textContent=rem;
+  updateRing(rem,30);
+  updateStatusText(rem);
+  hide('code-placeholder'); show('code-result');
 }
 
-// ============================================================
-// 解锁
-// ============================================================
-async function handleUnlock(pw) {
-  const btn = document.querySelector('#unlock-form .btn-gradient');
-  btn.disabled = true; btn.textContent = '解锁中…';
-  hide('unlock-error');
-  try {
-    const raw = JSON.parse(localStorage.getItem(CRYPTO_KEY));
-    if (await hashPw(pw, b64dec(raw.verifySalt)) !== raw.verifyHash) throw 0;
-    state.masterKey = await deriveKey(pw, b64dec(raw.salt));
-    state.accounts  = await decryptData(raw.data, state.masterKey);
-    enterApp();
-  } catch {
-    show('unlock-error');
-    $('unlock-password').value = '';
-    $('unlock-password').focus();
-  } finally { btn.disabled = false; btn.textContent = '解锁保险库'; }
+function updateRing(rem,period=30){
+  const pct=rem/period;
+  const offset=RING_CIRC*(1-pct);
+  const ring=$('ring-progress');
+  ring.style.strokeDashoffset=offset;
+  ring.style.stroke=rem<=5?'var(--red)':'var(--accent)';
+  $('ring-sec').style.color=rem<=5?'var(--red)':'var(--accent)';
 }
 
-// ============================================================
-// 加密管理
-// ============================================================
-async function enableEncryption(pw, pw2) {
-  if (pw !== pw2) { toast('两次密码不一致', 'error'); return false; }
-  if (pw.length < 8) { toast('密码至少 8 位', 'error'); return false; }
-  const salt = crypto.getRandomValues(new Uint8Array(SALT_LEN));
-  const vs   = crypto.getRandomValues(new Uint8Array(SALT_LEN));
-  const key  = await deriveKey(pw, salt);
-  state.masterKey = key; state.isEncrypted = true;
-  const raw = { salt: b64enc(salt), verifySalt: b64enc(vs), verifyHash: await hashPw(pw, vs), data: await encryptData(state.accounts, key) };
-  localStorage.setItem(CRYPTO_KEY, JSON.stringify(raw));
-  localStorage.removeItem(STORAGE_KEY);
-  saveSettings({ encrypted: true });
-  toast('加密保护已开启 🔐', 'success');
-  updateFooter(); updateEncryptUI();
-  return true;
+function updateStatusText(rem){
+  $('status-timer').textContent=`· ${rem}s ${lang==='zh'?'后刷新':'left'}`;
+  const dot=$('status-dot');
+  dot.style.background=rem<=5?'var(--red)':'var(--green)';
 }
 
-async function disableEncryption() {
-  const ok = await confirm('关闭加密', '数据将恢复为明文存储，确定继续？');
-  if (!ok) return;
-  savePlain(state.accounts);
-  localStorage.removeItem(CRYPTO_KEY);
-  saveSettings({ encrypted: false });
-  state.isEncrypted = false; state.masterKey = null;
-  toast('加密保护已关闭', 'info');
-  updateFooter(); updateEncryptUI();
-}
-
-async function handleChangePassword(old, nw, nw2) {
-  const res = $('change-password-result'); hide(res);
-  if (nw !== nw2) { res.className='result-msg error'; res.textContent='新密码不一致'; show(res); return; }
-  if (nw.length < 8) { res.className='result-msg error'; res.textContent='新密码至少 8 位'; show(res); return; }
-  try {
-    const raw = JSON.parse(localStorage.getItem(CRYPTO_KEY));
-    if (await hashPw(old, b64dec(raw.verifySalt)) !== raw.verifyHash) throw new Error('当前密码错误');
-    const salt = crypto.getRandomValues(new Uint8Array(SALT_LEN));
-    const vs   = crypto.getRandomValues(new Uint8Array(SALT_LEN));
-    const key  = await deriveKey(nw, salt);
-    state.masterKey = key;
-    localStorage.setItem(CRYPTO_KEY, JSON.stringify({ salt: b64enc(salt), verifySalt: b64enc(vs), verifyHash: await hashPw(nw, vs), data: await encryptData(state.accounts, key) }));
-    res.className = 'result-msg success'; res.textContent = '密码已更改 ✓'; show(res);
-    $('change-password-form').reset();
-    toast('主密码已更新', 'success');
-  } catch (e) { res.className='result-msg error'; res.textContent='失败：'+e.message; show(res); }
-}
-
-function updateEncryptUI() {
-  const toggle = $('encrypt-toggle');
-  toggle.checked = state.isEncrypted;
-  state.isEncrypted ? (hide('encrypt-setup-area'), show('encrypt-change-area')) : (show('encrypt-setup-area'), hide('encrypt-change-area'));
-}
-
-// ============================================================
-// 渲染账号
-// ============================================================
-async function renderAccounts(filter = '') {
-  const grid = $('token-grid'), empty = $('empty-state');
-  $('account-count').textContent = state.accounts.length;
-  const list = filter ? state.accounts.filter(a => a.name.toLowerCase().includes(filter) || (a.issuer||'').toLowerCase().includes(filter)) : state.accounts;
-  if (!state.accounts.length) { show(empty); hide(grid); return; }
-  hide(empty); show(grid);
-  grid.innerHTML = '';
-  for (const a of list) grid.appendChild(await makeCard(a));
-}
-
-async function makeCard(acct) {
-  const theme = getCardTheme(acct.id);
-  const rem   = getCountdown(acct.period || 30);
-  const pct   = (rem / (acct.period || 30)) * 100;
-  const exp   = rem <= 5;
-  let code = '------';
-  try { code = await generateTOTP(acct.secret, acct.digits, acct.period, acct.algorithm); } catch {}
-
-  const card = document.createElement('div');
-  card.className = 'token-card'; card.id = `card-${acct.id}`;
-  card.style.setProperty('--card-accent', `linear-gradient(90deg,${theme.accent},${theme.accent}88)`);
-  card.style.setProperty('--card-accent-color', theme.color);
-  card.dataset.id = acct.id;
-  card.innerHTML = `
-    <div class="token-card-header">
-      <div class="token-card-info">
-        ${acct.issuer ? `<div class="token-issuer">${escHtml(acct.issuer)}</div>` : ''}
-        <div class="token-name">${escHtml(acct.name)}</div>
-      </div>
-      <div class="token-actions">
-        <button class="tok-btn edit-btn" data-id="${acct.id}" title="编辑">
-          <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-        </button>
-        <button class="tok-btn del delete-btn" data-id="${acct.id}" title="删除">
-          <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-        </button>
-      </div>
-    </div>
-    <div class="token-code-row">
-      <span class="token-code mono ${exp?'expiring':''}" id="code-${acct.id}" style="color:${exp?'var(--red)':theme.color}">${fmtCode(code)}</span>
-      <button class="copy-btn" data-id="${acct.id}" data-code="${code}" title="复制">
-        <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-      </button>
-    </div>
-    <div class="token-progress-row">
-      <div class="prog-track"><div class="prog-fill ${exp?'exp':''}" id="prog-${acct.id}" style="width:${pct}%;background:${exp?'var(--red)':theme.color}"></div></div>
-      <span class="prog-timer mono ${exp?'exp':''}" id="timer-${acct.id}">${rem}s</span>
-    </div>`;
-
-  card.querySelector('.copy-btn').addEventListener('click', e => { e.stopPropagation(); handleCopy(acct.id, code, theme.color); });
-  card.querySelector('.edit-btn').addEventListener('click', e => { e.stopPropagation(); openEdit(acct.id); });
-  card.querySelector('.delete-btn').addEventListener('click', e => { e.stopPropagation(); handleDelete(acct.id); });
-  return card;
-}
-
-// ============================================================
-// Tick
-// ============================================================
-async function tick() {
-  for (const acct of state.accounts) {
-    const rem = getCountdown(acct.period || 30);
-    const pct = (rem / (acct.period || 30)) * 100;
-    const exp = rem <= 5;
-    const te = $(`timer-${acct.id}`), pe = $(`prog-${acct.id}`), ce = $(`code-${acct.id}`);
-    if (!te) continue;
-    te.textContent = rem + 's'; te.classList.toggle('exp', exp);
-    pe.style.width = pct + '%';
-    ce.classList.toggle('expiring', exp);
-    const theme = getCardTheme(acct.id);
-    pe.style.background = exp ? 'var(--red)' : theme.color;
-    ce.style.color = exp ? 'var(--red)' : theme.color;
-    if (rem === (acct.period||30)) {
-      try {
-        const c = await generateTOTP(acct.secret, acct.digits, acct.period, acct.algorithm);
-        ce.textContent = fmtCode(c);
-        const cb = document.querySelector(`[data-id="${acct.id}"].copy-btn`); if (cb) cb.dataset.code = c;
-      } catch {}
+function startMainTick(secret){
+  if(state.mainTickId) clearInterval(state.mainTickId);
+  state.mainTickId=setInterval(async()=>{
+    const rem=cd();
+    $('ring-sec').textContent=rem;
+    updateRing(rem,30);
+    updateStatusText(rem);
+    if(rem===30){
+      try{
+        const c=await totp(secret);
+        state.mainCode=c;
+        $('code-display').textContent=fmt(c);
+        $('copy-btn').dataset.code=c;
+      }catch{}
     }
-  }
+  },1000);
 }
-const startTick = () => { stopTick(); state.tickInterval = setInterval(tick, 1000); };
-const stopTick  = () => { if (state.tickInterval) { clearInterval(state.tickInterval); state.tickInterval = null; } };
 
 // ============================================================
 // 复制
 // ============================================================
-async function handleCopy(id, code, color) {
-  try {
+async function handleCopy(btn,code){
+  if(!code){showToast(t('invalidKey'));return;}
+  try{
     await navigator.clipboard.writeText(code);
-    const btn = id === 'quick' ? $('preview-copy-btn') : document.querySelector(`[data-id="${id}"].copy-btn`);
-    if (btn) {
-      btn.classList.add('copied');
-      const origHTML = btn.innerHTML;
-      btn.innerHTML = `<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>${id === 'quick' ? '已复制！' : ''}`;
-      setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = origHTML; }, 2000);
-    }
-    toast('验证码已复制 ✓', 'success');
-  } catch { toast('复制失败', 'error'); }
-}
-
-// ============================================================
-// 账号操作
-// ============================================================
-async function handleAdd(data) {
-  const { name, issuer, secret, digits, period, algorithm } = data;
-  try { base32Decode(secret); } catch { toast('密钥格式无效', 'error'); return; }
-  try { await generateTOTP(secret, digits, period, algorithm); } catch (e) { toast('密钥错误：' + e.message, 'error'); return; }
-  const acct = { id: generateId(), name: name.trim(), issuer: (issuer||'').trim(), secret: secret.replace(/\s/g,'').toUpperCase(), digits, period, algorithm, addedAt: Date.now() };
-  state.accounts.unshift(acct);
-  await persist();
-  await renderAccounts();
-  closeAddModal();
-  toast(`"${name}" 已保存`, 'success');
-}
-
-async function handleDelete(id) {
-  const a = state.accounts.find(x => x.id === id);
-  if (!a) return;
-  if (!await confirm('删除账号', `确定删除 "${a.name}"？`)) return;
-  state.accounts = state.accounts.filter(x => x.id !== id);
-  await persist(); await renderAccounts();
-  toast('已删除', 'success');
-}
-
-function openEdit(id) {
-  const a = state.accounts.find(x => x.id === id); if (!a) return;
-  $('edit-account-id').value = id; $('edit-name').value = a.name; $('edit-issuer').value = a.issuer||'';
-  show('edit-modal'); $('edit-name').focus();
-}
-
-async function handleEditSave(id, name, issuer) {
-  const i = state.accounts.findIndex(a => a.id === id); if (i < 0) return;
-  state.accounts[i].name = name.trim(); state.accounts[i].issuer = (issuer||'').trim();
-  await persist(); await renderAccounts(); hide('edit-modal'); toast('已更新', 'success');
-}
-
-// ============================================================
-// QR / 摄像头
-// ============================================================
-function parseOtpAuth(uri) {
-  if (!uri.startsWith('otpauth://')) throw new Error('非 otpauth URI');
-  const url = new URL(uri), raw = decodeURIComponent(url.pathname.slice(1)), p = url.searchParams;
-  let name = raw, issuer = '';
-  if (raw.includes(':')) { [issuer, name] = raw.split(':').map(s => s.trim()); }
-  return { id: generateId(), name: name||raw, issuer: p.get('issuer')||issuer, secret: (p.get('secret')||'').replace(/\s/g,'').toUpperCase(), digits: +p.get('digits')||6, period: +p.get('period')||30, algorithm: (p.get('algorithm')||'SHA1').replace('SHA','SHA-'), addedAt: Date.now() };
-}
-
-async function scanImg(file) {
-  return new Promise((res, rej) => {
-    const reader = new FileReader();
-    reader.onload = e => {
-      const img = new Image();
-      img.onload = () => {
-        const c = $('qr-canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
-        c.getContext('2d').drawImage(img, 0, 0);
-        const d = c.getContext('2d').getImageData(0, 0, c.width, c.height);
-        const r = jsQR(d.data, d.width, d.height);
-        r ? res(r.data) : rej(new Error('未识别到二维码'));
-      };
-      img.onerror = () => rej(new Error('图片加载失败'));
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
-async function startCamera() {
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-    state.cameraStream = stream;
-    const v = $('camera-video'); v.srcObject = stream; await v.play();
-    hide('start-camera-btn'); show('stop-camera-btn');
-    const c = $('camera-canvas');
-    state.cameraInterval = setInterval(() => {
-      if (v.readyState < v.HAVE_ENOUGH_DATA) return;
-      c.width = v.videoWidth; c.height = v.videoHeight;
-      c.getContext('2d').drawImage(v, 0, 0);
-      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height);
-      const r = jsQR(d.data, d.width, d.height);
-      if (r) { stopCamera(); handleQrData(r.data, 'camera'); }
-    }, 250);
-  } catch (e) { toast('摄像头访问失败：' + e.message, 'error'); }
-}
-
-function stopCamera() {
-  if (state.cameraInterval) { clearInterval(state.cameraInterval); state.cameraInterval = null; }
-  if (state.cameraStream) { state.cameraStream.getTracks().forEach(t => t.stop()); state.cameraStream = null; const v = $('camera-video'); if (v) v.srcObject = null; }
-  show('start-camera-btn'); hide('stop-camera-btn');
-}
-
-function handleQrData(data, src) {
-  const el = $(src === 'camera' ? 'camera-result' : 'qr-result');
-  try {
-    const acct = parseOtpAuth(data);
-    el.className = 'qr-result success';
-    el.innerHTML = `<strong>✓ 识别成功！</strong><br>服务商：${escHtml(acct.issuer||'未知')}&nbsp;&nbsp;账号：${escHtml(acct.name)}<br><button class="btn btn-gradient btn-sm" id="confirm-qr" style="margin-top:10px">添加到仪表盘</button>`;
-    show(el);
-    $('confirm-qr').addEventListener('click', async () => { state.accounts.unshift(acct); await persist(); await renderAccounts(); closeAddModal(); toast(`"${acct.name}" 已添加`, 'success'); });
-  } catch (e) { el.className = 'qr-result error'; el.textContent = '✗ ' + e.message; show(el); }
-}
-
-// ============================================================
-// 密钥实时预览（添加弹窗）
-// ============================================================
-function initSecretPreview() {
-  const input = $('account-secret');
-  const card  = $('code-preview-card');
-  const codeEl = $('preview-code');
-  const ringEl = $('preview-ring-fill');
-  const secEl  = $('preview-ring-sec');
-  const errEl  = $('secret-error');
-
-  let ptInterval = null;
-  const stopPT = () => { if (ptInterval) { clearInterval(ptInterval); ptInterval = null; } };
-
-  async function update() {
-    const s = input.value.replace(/\s/g,'').toUpperCase();
-    if (s.length < 8) { hide(card); hide(errEl); stopPT(); return; }
-    try {
-      const code = await generateTOTP(s);
-      const rem  = getCountdown(30);
-      codeEl.textContent = fmtCode(code);
-      const offset = RING_CIRC * (1 - rem / 30);
-      ringEl.style.strokeDashoffset = offset;
-      secEl.textContent = rem;
-      $('preview-copy-btn').dataset.code = code;
-      hide(errEl); show(card);
-      if (!ptInterval) {
-        ptInterval = setInterval(async () => {
-          const s2 = input.value.replace(/\s/g,'').toUpperCase();
-          if (s2.length < 8) { stopPT(); return; }
-          try {
-            const c2 = await generateTOTP(s2), r2 = getCountdown(30);
-            codeEl.textContent = fmtCode(c2);
-            ringEl.style.strokeDashoffset = RING_CIRC * (1 - r2 / 30);
-            secEl.textContent = r2;
-            $('preview-copy-btn').dataset.code = c2;
-          } catch {}
-        }, 1000);
-      }
-    } catch (e) { hide(card); errEl.textContent = '密钥格式无效：' + e.message; show(errEl); stopPT(); }
-  }
-
-  input.addEventListener('input', update);
-  input.addEventListener('paste', () => setTimeout(update, 10));
-
-  $('preview-copy-btn').addEventListener('click', () => handleCopy('quick', $('preview-copy-btn').dataset.code));
-
-  // 关闭时清理
-  window._stopPreviewTick = () => { stopPT(); hide(card); hide(errEl); };
-}
-
-// ============================================================
-// 添加弹窗
-// ============================================================
-function openAddModal() {
-  show('add-modal');
-  $('manual-form').reset();
-  hide('code-preview-card'); hide('secret-error');
-  hide('qr-result'); hide('camera-result');
-  switchTab('manual');
-  setTimeout(() => $('account-secret').focus(), 100);
-}
-
-function closeAddModal() {
-  hide('add-modal');
-  stopCamera();
-  window._stopPreviewTick?.();
-  if (state.previewTickInterval) { clearInterval(state.previewTickInterval); state.previewTickInterval = null; }
-}
-
-function switchTab(name) {
-  document.querySelectorAll('.add-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-  document.querySelectorAll('.add-panel').forEach(p => { const on = p.id === `tab-${name}`; on ? show(p) : hide(p); });
-  if (name !== 'camera') stopCamera();
-}
-
-// ============================================================
-// 备份导入导出
-// ============================================================
-async function exportBackup() {
-  const payload = { version: 2, exportedAt: new Date().toISOString(), app: '2FA Vault', encrypted: state.isEncrypted };
-  if (state.isEncrypted) Object.assign(payload, JSON.parse(localStorage.getItem(CRYPTO_KEY)));
-  else payload.accounts = state.accounts;
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
-  a.download = `2fa-backup-${new Date().toISOString().slice(0,10)}.json`; a.click();
-  toast('备份已下载', 'success');
-}
-
-async function importBackup(file, pw) {
-  const res = $('import-result');
-  try {
-    const p = JSON.parse(await file.text());
-    let imported = [];
-    if (p.encrypted || p.verifyHash) {
-      if (!pw) throw new Error('此备份已加密，请输入主密码');
-      if (await hashPw(pw, b64dec(p.verifySalt)) !== p.verifyHash) throw new Error('主密码错误');
-      imported = await decryptData(p.data, await deriveKey(pw, b64dec(p.salt)));
-    } else { imported = p.accounts || []; }
-    let added = 0;
-    for (const a of imported) { if (!state.accounts.some(x => x.secret === a.secret && x.issuer === a.issuer)) { state.accounts.push(a); added++; } }
-    await persist(); await renderAccounts();
-    res.className = 'result-msg success'; res.textContent = `导入成功！新增 ${added} 个，跳过重复 ${imported.length - added} 个`; show(res);
-    toast(`导入 ${added} 个账号`, 'success');
-  } catch (e) { res.className = 'result-msg error'; res.textContent = '导入失败：' + e.message; show(res); }
-}
-
-// ============================================================
-// PWA
-// ============================================================
-function showPwaBanner() {
-  if (document.querySelector('.pwa-banner')) return;
-  const b = document.createElement('div');
-  b.className = 'pwa-banner';
-  b.style.cssText = 'position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--accent-border);border-radius:var(--r);padding:12px 20px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow);z-index:300;white-space:nowrap';
-  b.innerHTML = `<p style="font-size:13px">📱 安装到桌面，支持完全离线</p><button class="btn btn-gradient btn-sm" id="pwa-ok">安装</button><button class="btn btn-ghost btn-sm" id="pwa-no">稍后</button>`;
-  document.body.appendChild(b);
-  $('pwa-ok').addEventListener('click', async () => { if (state.deferredInstall) { await state.deferredInstall.prompt(); b.remove(); } });
-  $('pwa-no').addEventListener('click', () => b.remove());
+    btn.classList.add('copied');
+    const orig=btn.innerHTML;
+    btn.innerHTML=`<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>${btn.dataset.copyLabel||t('copied')}`;
+    setTimeout(()=>{btn.classList.remove('copied');btn.innerHTML=orig;},2000);
+    showToast(t('copied'));
+  }catch{showToast('Copy failed');}
 }
 
 // ============================================================
 // 密码强度
 // ============================================================
-function watchStrength(inputId, barId) {
-  const inp = $(inputId), bar = $(barId); if (!inp||!bar) return;
-  inp.addEventListener('input', () => {
-    const pw = inp.value; let s = 0;
-    if (pw.length>=8) s++; if (pw.length>=12) s++;
-    if (/[A-Z]/.test(pw)) s++; if (/[a-z]/.test(pw)) s++;
-    if (/[0-9]/.test(pw)) s++; if (/[^A-Za-z0-9]/.test(pw)) s++;
-    bar.style.setProperty('--strength-width', Math.round(s/6*100)+'%');
-    bar.style.setProperty('--strength-color', s<=1?'var(--red)':s<=3?'orange':'var(--green)');
-  });
+function updatePwStrength(pw,barId){
+  const bar=$(barId); if(!bar) return;
+  let s=0;
+  if(pw.length>=8)s++;if(pw.length>=12)s++;
+  if(/[A-Z]/.test(pw))s++;if(/[a-z]/.test(pw))s++;
+  if(/[0-9]/.test(pw))s++;if(/[^A-Za-z0-9]/.test(pw))s++;
+  bar.style.setProperty('--sw',Math.round(s/6*100)+'%');
+  bar.style.setProperty('--sc',s<=1?'var(--red)':s<=3?'var(--orange)':'var(--green)');
 }
 
 // ============================================================
-// 绑定事件
+// 隐私区：折叠
 // ============================================================
-document.addEventListener('DOMContentLoaded', () => {
+function togglePrivacy(){
+  const panel=$('privacy-panel'), btn=$('privacy-toggle');
+  const open=panel.style.display!=='none';
+  panel.style.display=open?'none':'flex';
+  panel.style.flexDirection='column';
+  panel.style.gap='16px';
+  btn.setAttribute('aria-expanded',String(!open));
+}
+
+// ============================================================
+// 保险库初始化
+// ============================================================
+function initVaultUI(){
+  const s=loadSettings();
+  const hasVault=!!localStorage.getItem(CRYPTO_KEY);
+  if(hasVault){
+    hide('setup-card'); show('unlock-card');
+  } else {
+    show('setup-card'); hide('unlock-card');
+  }
+}
+
+// ============================================================
+// 设置主密码
+// ============================================================
+async function handleSetup(pw,pw2){
+  hide('setup-error');
+  if(pw!==pw2){$('setup-error').textContent=t('pwMismatch');show('setup-error');return;}
+  if(pw.length<8){$('setup-error').textContent=t('pwShort');show('setup-error');return;}
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const vs=crypto.getRandomValues(new Uint8Array(16));
+  const key=await deriveKey(pw,salt);
+  const vh=await hashPw(pw,vs);
+  state.masterKey=key; state.isUnlocked=true; state.accounts=[];
+  localStorage.setItem(CRYPTO_KEY,JSON.stringify({salt:b64enc(salt),verifySalt:b64enc(vs),verifyHash:vh,data:await encData([],key)}));
+  saveSettings({encrypted:true});
+  showToast(t('encEnabled'));
+  enterVault();
+}
+
+// ============================================================
+// 解锁
+// ============================================================
+async function handleUnlock(pw){
+  hide('unlock-error');
+  try{
+    const raw=JSON.parse(localStorage.getItem(CRYPTO_KEY)||'{}');
+    if(!raw.verifyHash) throw 0;
+    if(await hashPw(pw,b64dec(raw.verifySalt))!==raw.verifyHash) throw 0;
+    const key=await deriveKey(pw,b64dec(raw.salt));
+    state.masterKey=key; state.isUnlocked=true;
+    state.accounts=await decData(raw.data,key);
+    enterVault();
+  }catch{show('unlock-error');}
+}
+
+// ============================================================
+// 进入保险库
+// ============================================================
+function enterVault(){
+  hide('auth-area'); show('vault-area');
+  renderVaultAccounts();
+  startVaultTick();
+}
+
+function lockVault(){
+  state.isUnlocked=false; state.masterKey=null; state.accounts=[];
+  if(state.vaultTickId){clearInterval(state.vaultTickId);state.vaultTickId=null;}
+  show('auth-area'); hide('vault-area');
+  initVaultUI();
+  showToast(t('lockTip'));
+}
+
+// ============================================================
+// 持久化
+// ============================================================
+async function persist(){
+  if(state.isUnlocked&&state.masterKey){
+    const raw=JSON.parse(localStorage.getItem(CRYPTO_KEY)||'{}');
+    raw.data=await encData(state.accounts,state.masterKey);
+    localStorage.setItem(CRYPTO_KEY,JSON.stringify(raw));
+  }
+}
+
+// ============================================================
+// 渲染账号
+// ============================================================
+async function renderVaultAccounts(){
+  const container=$('vault-accounts'), empty=$('vault-empty');
+  container.innerHTML='';
+  if(!state.accounts.length){show(empty);return;}
+  hide(empty);
+  for(const a of state.accounts){
+    const item=await makeVaultItem(a);
+    container.appendChild(item);
+  }
+}
+
+async function makeVaultItem(acct){
+  const color=getColor(acct.id);
+  const rem=cd(acct.period||30);
+  const pct=(rem/(acct.period||30))*100;
+  const exp=rem<=5;
+  let code='------';
+  try{code=await totp(acct.secret,acct.digits,acct.period,acct.algorithm);}catch{}
+
+  const div=document.createElement('div');
+  div.className='vault-item'; div.dataset.id=acct.id;
+  div.innerHTML=`
+    <div class="vault-item-color" style="background:${color}"></div>
+    <div class="vault-item-info">
+      ${acct.issuer?`<div class="vault-item-issuer">${escHtml(acct.issuer)}</div>`:''}
+      <div class="vault-item-name">${escHtml(acct.name)}</div>
+    </div>
+    <span class="vault-item-code mono ${exp?'exp':''}" id="vc-${acct.id}" style="color:${exp?'var(--red)':color}">${fmt(code)}</span>
+    <div class="vault-item-bar-wrap">
+      <div class="vault-item-bar-track">
+        <div class="vault-item-bar-fill" id="vb-${acct.id}" style="width:${pct}%;background:${exp?'var(--red)':color}"></div>
+      </div>
+    </div>
+    <span class="vault-item-timer mono ${exp?'exp':''}" id="vt-${acct.id}">${rem}s</span>
+    <button class="vault-copy-btn" data-code="${code}" title="${t('copyBtn')}">
+      <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+    </button>
+    <button class="vault-del-btn" title="${t('deleted')}">
+      <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+    </button>`;
+
+  div.querySelector('.vault-copy-btn').addEventListener('click',e=>{
+    handleCopy(e.currentTarget,e.currentTarget.dataset.code);
+  });
+  div.querySelector('.vault-del-btn').addEventListener('click',()=>handleVaultDelete(acct.id));
+  return div;
+}
+
+// ============================================================
+// 保险库 Tick
+// ============================================================
+function startVaultTick(){
+  if(state.vaultTickId) clearInterval(state.vaultTickId);
+  state.vaultTickId=setInterval(async()=>{
+    for(const acct of state.accounts){
+      const rem=cd(acct.period||30);
+      const pct=(rem/(acct.period||30))*100;
+      const exp=rem<=5;
+      const color=getColor(acct.id);
+      const ce=$(`vc-${acct.id}`),be=$(`vb-${acct.id}`),te=$(`vt-${acct.id}`);
+      if(!ce) continue;
+      te.textContent=rem+'s'; te.classList.toggle('exp',exp);
+      be.style.width=pct+'%'; be.style.background=exp?'var(--red)':color;
+      ce.classList.toggle('exp',exp); ce.style.color=exp?'var(--red)':color;
+      if(rem===(acct.period||30)){
+        try{
+          const c=await totp(acct.secret,acct.digits,acct.period,acct.algorithm);
+          ce.textContent=fmt(c);
+          const cb=document.querySelector(`[data-id="${acct.id}"] .vault-copy-btn`);
+          if(cb) cb.dataset.code=c;
+        }catch{}
+      }
+    }
+  },1000);
+}
+
+// ============================================================
+// 删除账号
+// ============================================================
+async function handleVaultDelete(id){
+  const a=state.accounts.find(x=>x.id===id); if(!a) return;
+  if(!await confirm(t('confirmDelete'),t('confirmDeleteMsg'))) return;
+  state.accounts=state.accounts.filter(x=>x.id!==id);
+  await persist(); await renderVaultAccounts();
+  showToast(t('deleted'));
+}
+
+// ============================================================
+// 添加账号
+// ============================================================
+function toggleAddForm(show_){
+  show_?show('add-account-form'):hide('add-account-form');
+  if(show_) setTimeout(()=>$('add-name').focus(),50);
+}
+
+async function handleAddAccount(){
+  const name=$('add-name').value.trim(), issuer=$('add-issuer').value.trim(), secret=$('add-secret').value.replace(/\s/g,'').toUpperCase();
+  if(!name||!secret){showToast(t('invalidKey'));return;}
+  try{base32Decode(secret);}catch{showToast(t('invalidKey'));return;}
+  try{await totp(secret);}catch(e){showToast(t('genFailed')+e.message);return;}
+  const acct={id:generateId(),name,issuer,secret,digits:6,period:30,algorithm:'SHA-1',addedAt:Date.now()};
+  state.accounts.unshift(acct);
+  await persist(); await renderVaultAccounts();
+  toggleAddForm(false);
+  $('add-name').value=''; $('add-issuer').value=''; $('add-secret').value='';
+  hide('add-preview');
+  showToast(t('saved'));
+}
+
+// ============================================================
+// 添加表单密钥预览
+// ============================================================
+function initAddPreview(){
+  const input=$('add-secret'), preview=$('add-preview');
+  const codeEl=$('add-preview-code'), timerEl=$('add-preview-timer');
+  let ptId=null;
+  const stop=()=>{if(ptId){clearInterval(ptId);ptId=null;}};
+  async function update(){
+    const s=input.value.replace(/\s/g,'').toUpperCase();
+    if(s.length<8){hide(preview);stop();return;}
+    try{
+      const c=await totp(s), rem=cd();
+      codeEl.textContent=fmt(c); timerEl.textContent=rem+'s';
+      show(preview);
+      if(!ptId) ptId=setInterval(async()=>{
+        const s2=input.value.replace(/\s/g,'').toUpperCase();
+        if(s2.length<8){stop();return;}
+        try{const c2=await totp(s2),r2=cd();codeEl.textContent=fmt(c2);timerEl.textContent=r2+'s';}catch{}
+      },1000);
+    }catch{hide(preview);stop();}
+  }
+  input.addEventListener('input',update);
+  input.addEventListener('paste',()=>setTimeout(update,10));
+  $('add-cancel-btn').addEventListener('click',()=>{stop();toggleAddForm(false);});
+}
+
+// ============================================================
+// 导出备份
+// ============================================================
+async function exportBackup(){
+  const raw=JSON.parse(localStorage.getItem(CRYPTO_KEY)||'{}');
+  const payload={version:2,exportedAt:new Date().toISOString(),app:'2FA Vault',encrypted:true,...raw};
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
+  a.download=`2fa-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click(); showToast(t('exportOk'));
+}
+
+// ============================================================
+// 导入备份
+// ============================================================
+async function importBackup(file,pw){
+  try{
+    const payload=JSON.parse(await file.text());
+    let imported=[];
+    if(payload.encrypted||payload.verifyHash){
+      if(!pw) throw new Error(t('wrongPw'));
+      if(await hashPw(pw,b64dec(payload.verifySalt))!==payload.verifyHash) throw new Error(t('wrongPw'));
+      imported=await decData(payload.data,await deriveKey(pw,b64dec(payload.salt)));
+    } else { imported=payload.accounts||[]; }
+    let added=0;
+    for(const a of imported){if(!state.accounts.some(x=>x.secret===a.secret&&x.issuer===a.issuer)){state.accounts.push(a);added++;}}
+    await persist(); await renderVaultAccounts();
+    showToast(`${t('importOk')} +${added}`);
+  }catch(e){showToast(t('importFail')+e.message);}
+}
+
+// ============================================================
+// 初始化
+// ============================================================
+function init(){
+  const s=loadSettings();
+  lang=s.lang||'zh';
+  applyTheme(s.theme||'light');
+  applyLang(lang);
+
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+// ============================================================
+// 事件绑定
+// ============================================================
+document.addEventListener('DOMContentLoaded',()=>{
+
+  // 语言
+  document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{
+    lang=b.dataset.lang; applyLang(lang); saveSettings({lang});
+  }));
 
   // 主题
-  $('theme-toggle').addEventListener('click', () => applyTheme(state.theme==='dark'?'light':'dark'));
+  $('theme-toggle').addEventListener('click',()=>applyTheme(state.theme==='dark'?'light':'dark'));
 
   // 显示密码
-  document.querySelectorAll('.eye-btn').forEach(b => b.addEventListener('click', () => { const el = $(b.dataset.target); if (el) el.type = el.type==='password'?'text':'password'; }));
+  document.querySelectorAll('.eye-btn').forEach(btn=>btn.addEventListener('click',()=>{
+    const el=$(btn.dataset.target); if(el) el.type=el.type==='password'?'text':'password';
+  }));
+
+  // 密钥输入：实时生成（输入 tab/enter 或粘贴后自动）
+  $('secret-input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();handleGenerate();}});
+  $('secret-input').addEventListener('paste',()=>setTimeout(handleGenerate,50));
+  $('secret-input').addEventListener('input',()=>{
+    const v=$('secret-input').value.replace(/\s/g,'');
+    if(v.length>=16) setTimeout(handleGenerate,300);
+  });
+
+  // 生成按钮
+  $('generate-btn').addEventListener('click',handleGenerate);
+
+  // 复制按钮
+  const copyBtn=$('copy-btn');
+  copyBtn.dataset.copyLabel=t('copied');
+  copyBtn.innerHTML=`<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>${t('copyBtn')}</span>`;
+  copyBtn.addEventListener('click',()=>handleCopy(copyBtn,state.mainCode));
+
+  // 密码强度
+  $('setup-pw').addEventListener('input',e=>updatePwStrength(e.target.value,'pw-strength'));
+
+  // 折叠隐私区
+  $('privacy-toggle').addEventListener('click',()=>{togglePrivacy();initVaultUI();});
+
+  // 设置主密码
+  $('setup-form').addEventListener('submit',e=>{e.preventDefault();handleSetup($('setup-pw').value,$('setup-pw2').value);});
 
   // 解锁
-  $('unlock-form').addEventListener('submit', e => { e.preventDefault(); handleUnlock($('unlock-password').value); });
-  $('disable-encrypt-btn').addEventListener('click', async () => {
-    if (await confirm('关闭加密', '将清除所有加密数据，确定？')) { localStorage.removeItem(CRYPTO_KEY); saveSettings({ encrypted: false }); location.reload(); }
+  $('unlock-form').addEventListener('submit',e=>{e.preventDefault();handleUnlock($('unlock-pw').value);});
+
+  // 切换设置/解锁
+  $('go-unlock-btn').addEventListener('click',()=>{hide('setup-card');show('unlock-card');setTimeout(()=>$('unlock-pw').focus(),50);});
+
+  // 重置
+  $('reset-vault-btn').addEventListener('click',async()=>{
+    if(await confirm(t('confirmReset'),t('confirmResetMsg'))){localStorage.clear();location.reload();}
   });
 
-  // 添加
-  $('add-btn').addEventListener('click', openAddModal);
-  $('empty-add-btn').addEventListener('click', openAddModal);
-  $('add-modal-close').addEventListener('click', closeAddModal);
-  $('manual-cancel').addEventListener('click', closeAddModal);
-  $('manual-form').addEventListener('submit', e => {
-    e.preventDefault();
-    handleAdd({ name: $('account-name').value, issuer: $('account-issuer').value, secret: $('account-secret').value, digits: +$('account-digits').value, period: +$('account-period').value, algorithm: $('account-algorithm').value });
+  // 锁定
+  $('vault-lock-btn').addEventListener('click',lockVault);
+
+  // 添加账号
+  $('vault-add-btn').addEventListener('click',()=>toggleAddForm(true));
+  $('add-save-btn').addEventListener('click',handleAddAccount);
+  initAddPreview();
+
+  // 导出
+  $('vault-export-btn').addEventListener('click',exportBackup);
+
+  // 导入
+  $('vault-import-btn').addEventListener('click',()=>{
+    state.importPendingFile=null;
+    $('import-file').click();
+  });
+  $('import-file').addEventListener('change',e=>{
+    const f=e.target.files[0]; if(!f) return;
+    state.importPendingFile=f;
+    e.target.value='';
+    show('import-pw-modal');
+    $('import-pw-input').value='';
+    setTimeout(()=>$('import-pw-input').focus(),50);
+  });
+  $('import-pw-ok').addEventListener('click',()=>{
+    if(!state.importPendingFile) return;
+    importBackup(state.importPendingFile,$('import-pw-input').value);
+    hide('import-pw-modal');
+  });
+  $('import-pw-cancel').addEventListener('click',()=>hide('import-pw-modal'));
+
+  // 确认对话框
+  $('confirm-yes').addEventListener('click',()=>{hide('confirm-overlay');if(state.confirmResolve){state.confirmResolve(true);state.confirmResolve=null;}});
+  $('confirm-no').addEventListener('click',()=>{hide('confirm-overlay');if(state.confirmResolve){state.confirmResolve(false);state.confirmResolve=null;}});
+
+  // 遮罩关闭迷你弹窗
+  ['import-pw-modal','confirm-overlay'].forEach(id=>{
+    $(id).addEventListener('click',e=>{if(e.target===$(id))hide(id);});
   });
 
-  // Tab 切换
-  document.querySelectorAll('.add-tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  // ESC
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape') ['import-pw-modal','confirm-overlay'].forEach(id=>hide(id));
+  });
 
-  // QR 拖拽
-  const dz = $('qr-drop-zone');
-  dz.addEventListener('click', () => $('qr-file-input').click());
-  dz.addEventListener('keydown', e => { if (e.key==='Enter'||e.key===' ') $('qr-file-input').click(); });
-  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
-  dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
-  dz.addEventListener('drop', async e => { e.preventDefault(); dz.classList.remove('drag-over'); const f = e.dataTransfer.files[0]; if (f) processQr(f); });
-  $('qr-file-input').addEventListener('change', async e => { const f = e.target.files[0]; if (f) processQr(f); e.target.value=''; });
-
-  async function processQr(file) {
-    const el = $('qr-result'); el.className='qr-result'; el.textContent='识别中…'; show(el);
-    try { handleQrData(await scanImg(file), 'qr'); } catch (e) { el.className='qr-result error'; el.textContent='✗ '+e.message; }
-  }
-
-  // 摄像头
-  $('start-camera-btn').addEventListener('click', startCamera);
-  $('stop-camera-btn').addEventListener('click', stopCamera);
-
-  // 设置
-  $('settings-btn').addEventListener('click', () => { updateEncryptUI(); show('settings-modal'); });
-  $('settings-modal-close').addEventListener('click', () => hide('settings-modal'));
-  $('encrypt-toggle').addEventListener('change', e => { e.target.checked ? (show('encrypt-setup-area'), hide('encrypt-change-area')) : disableEncryption(); });
-  watchStrength('enc-password', 'enc-strength');
-  $('encrypt-setup-form').addEventListener('submit', async e => { e.preventDefault(); if (await enableEncryption($('enc-password').value, $('enc-password-confirm').value)) $('encrypt-setup-form').reset(); });
-  $('disable-encrypt-setting-btn').addEventListener('click', disableEncryption);
-  $('change-password-form').addEventListener('submit', e => { e.preventDefault(); handleChangePassword($('old-password').value, $('new-password').value, $('confirm-new-password').value); });
-  $('export-btn').addEventListener('click', exportBackup);
-  $('import-select-btn').addEventListener('click', () => $('import-file').click());
-  $('import-file').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; state.importFile = f; $('import-filename').textContent = f.name; show('import-password-group'); show('import-confirm-btn'); e.target.value=''; });
-  $('import-confirm-btn').addEventListener('click', () => { if (!state.importFile) { toast('请选择备份文件','error'); return; } importBackup(state.importFile, $('import-password').value); });
-  $('clear-vault-btn').addEventListener('click', async () => { if (await confirm('⚠️ 清除全部数据','所有账号将被永久删除，无法恢复！')) { localStorage.clear(); location.reload(); } });
-
-  // 编辑
-  $('edit-modal-close').addEventListener('click', () => hide('edit-modal'));
-  $('edit-cancel').addEventListener('click', () => hide('edit-modal'));
-  $('edit-form').addEventListener('submit', e => { e.preventDefault(); handleEditSave($('edit-account-id').value, $('edit-name').value, $('edit-issuer').value); });
-
-  // 搜索
-  $('search-input').addEventListener('input', e => { const q = e.target.value.toLowerCase().trim(); q ? show('search-clear') : hide('search-clear'); renderAccounts(q); });
-  $('search-clear').addEventListener('click', () => { $('search-input').value=''; hide('search-clear'); renderAccounts(); $('search-input').focus(); });
-
-  // 确认框
-  $('confirm-ok').addEventListener('click', () => { hide('confirm-overlay'); if (state.confirmResolve) { state.confirmResolve(true); state.confirmResolve=null; } });
-  $('confirm-cancel').addEventListener('click', () => { hide('confirm-overlay'); if (state.confirmResolve) { state.confirmResolve(false); state.confirmResolve=null; } });
-
-  // 遮罩关闭
-  document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if (e.target===o && o.id!=='confirm-overlay') { o.classList.add('hidden'); if (o.id==='add-modal') { stopCamera(); window._stopPreviewTick?.(); } } }));
-  document.addEventListener('keydown', e => { if (e.key==='Escape') document.querySelectorAll('.modal-overlay:not(.hidden)').forEach(m => { if (m.id!=='confirm-overlay') { m.classList.add('hidden'); stopCamera(); } }); });
-
-  // 初始化预览
-  initSecretPreview();
-
-  // 启动
   init();
 });

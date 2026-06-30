@@ -3,7 +3,7 @@
    离线缓存策略：Cache First for static assets
    ============================================================ */
 
-const CACHE_NAME = '2fa-vault-v2.0.0';
+const CACHE_NAME = '2fa-vault-v3.0.0';
 const STATIC_ASSETS = [
   '/cholery_2FA/',
   '/cholery_2FA/index.html',

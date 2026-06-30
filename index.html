@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="2FA Vault · 本地 2FA 验证码工具，支持离线使用" />
-  <meta name="theme-color" content="#0a0f1e" />
-  <title>2FA Vault · 验证码管理器</title>
+  <meta name="description" content="2FA Vault · 在线 TOTP 验证码生成器，支持离线使用，可选加密账号管理" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>2FA Vault · 验证码生成器</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
@@ -13,416 +13,291 @@
 </head>
 <body>
 
-  <!-- 背景装饰 -->
-  <div class="bg-glow bg-glow-1"></div>
-  <div class="bg-glow bg-glow-2"></div>
-
-  <!-- 加载 -->
-  <div id="loading-screen" class="fullscreen-center">
-    <div class="loading-logo">
-      <div class="loading-ring">
-        <svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="24" stroke-dasharray="40 111" /></svg>
-      </div>
-      <p class="loading-text">2FA Vault</p>
+  <!-- ===== 导航栏 ===== -->
+  <nav class="nav">
+    <div class="nav-brand">
+      <svg viewBox="0 0 24 24" fill="none" class="nav-logo">
+        <rect x="5" y="11" width="14" height="10" rx="2.5" fill="var(--accent)" opacity=".18" stroke="var(--accent)" stroke-width="1.5"/>
+        <path d="M8 11V7.5a4 4 0 0 1 8 0V11" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+        <circle cx="12" cy="16" r="1.8" fill="var(--accent)"/>
+      </svg>
+      <span class="nav-title" data-i18n="title">2FA Vault</span>
     </div>
-  </div>
-
-  <!-- 解锁屏（仅加密模式） -->
-  <div id="lock-screen" class="fullscreen-center hidden">
-    <div class="lock-card glass-card">
-      <div class="lock-header">
-        <div class="lock-icon-wrap">
-          <svg viewBox="0 0 48 48" fill="none">
-            <rect x="10" y="22" width="28" height="20" rx="5" fill="url(#lg)" opacity="0.15" stroke="url(#lg)" stroke-width="2"/>
-            <path d="M16 22V17a8 8 0 0 1 16 0v5" stroke="url(#lg)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-            <circle cx="24" cy="32" r="3" fill="url(#lg)"/>
-            <rect x="22.5" y="32" width="3" height="5" rx="1" fill="url(#lg)"/>
-            <defs><linearGradient id="lg" x1="10" y1="10" x2="38" y2="42" gradientUnits="userSpaceOnUse"><stop stop-color="#818cf8"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs>
-          </svg>
-        </div>
-        <h1 class="lock-title">2FA Vault</h1>
-        <p class="lock-subtitle">已启用加密保护，请输入主密码解锁</p>
+    <div class="nav-actions">
+      <div class="lang-switch">
+        <button class="lang-btn active" data-lang="zh">中文</button>
+        <span class="lang-sep">|</span>
+        <button class="lang-btn" data-lang="en">EN</button>
       </div>
-      <form id="unlock-form" class="lock-form">
-        <div class="form-group">
-          <div class="input-wrapper">
-            <input type="password" id="unlock-password" placeholder="输入主密码…" autocomplete="current-password" class="input-lg" />
-            <button type="button" class="eye-btn" data-target="unlock-password">
-              <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-            </button>
-          </div>
-        </div>
-        <div id="unlock-error" class="error-msg hidden">密码错误，请重试</div>
-        <button type="submit" class="btn btn-gradient btn-full">解锁保险库</button>
-        <button type="button" class="btn btn-ghost btn-full btn-sm" id="disable-encrypt-btn">关闭加密（清除全部数据）</button>
-      </form>
+      <button class="nav-icon-btn" id="theme-toggle" title="切换主题">
+        <svg class="icon-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="icon-sun hidden" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
     </div>
-  </div>
+  </nav>
 
-  <!-- ====== 主应用 ====== -->
-  <div id="app" class="hidden">
+  <!-- ===== 主工具区 ===== -->
+  <main class="main-wrap">
 
-    <header class="app-header">
-      <div class="header-left">
-        <div class="header-brand">
-          <svg class="brand-icon" viewBox="0 0 32 32" fill="none">
-            <rect x="6" y="16" width="20" height="13" rx="3.5" fill="url(#bgi)" opacity="0.2" stroke="url(#bgi)" stroke-width="1.5"/>
-            <path d="M10 16V11a6 6 0 0 1 12 0v5" stroke="url(#bgi)" stroke-width="1.8" stroke-linecap="round" fill="none"/>
-            <circle cx="16" cy="22.5" r="2.5" fill="url(#bgi)"/>
-            <defs><linearGradient id="bgi" x1="6" y1="6" x2="26" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#818cf8"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs>
-          </svg>
-          <span class="brand-name">2FA Vault</span>
-        </div>
-        <span class="account-badge" id="account-count">0</span>
-      </div>
-      <div class="header-center">
-        <div class="search-wrap">
-          <svg class="search-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="text" id="search-input" placeholder="搜索账号…" />
-          <button class="search-clear hidden" id="search-clear" aria-label="清除">×</button>
-        </div>
-      </div>
-      <div class="header-right">
-        <button class="hdr-btn" id="theme-toggle" title="切换主题">
-          <svg class="icon-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-          <svg class="icon-sun hidden" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-        </button>
-        <button class="hdr-btn" id="settings-btn" title="设置">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        </button>
-        <button class="btn-add-account" id="add-btn">
-          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          添加账号
-        </button>
-      </div>
-    </header>
+    <div class="tool-card">
 
-    <main class="app-main">
-
-      <!-- 空状态 -->
-      <div id="empty-state" class="empty-hero hidden">
-        <div class="empty-visual">
-          <div class="empty-rings">
-            <div class="ring ring-1"></div>
-            <div class="ring ring-2"></div>
-            <div class="ring ring-3"></div>
-          </div>
-          <svg class="empty-lock" viewBox="0 0 64 64" fill="none">
-            <rect x="12" y="30" width="40" height="26" rx="6" fill="url(#eli)" opacity="0.15" stroke="url(#eli)" stroke-width="2"/>
-            <path d="M20 30V22a12 12 0 0 1 24 0v8" stroke="url(#eli)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-            <circle cx="32" cy="43" r="4" fill="url(#eli)"/>
-            <rect x="30" y="43" width="4" height="7" rx="2" fill="url(#eli)"/>
-            <defs><linearGradient id="eli" x1="12" y1="12" x2="52" y2="56" gradientUnits="userSpaceOnUse"><stop stop-color="#818cf8"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs>
-          </svg>
-        </div>
-        <h2 class="empty-title">欢迎使用 2FA Vault</h2>
-        <p class="empty-desc">安全管理所有的两步验证码，数据永远保存在本机</p>
-        <button class="btn-hero" id="empty-add-btn">
-          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          添加第一个账号
-        </button>
-        <div class="empty-features">
-          <div class="feat-item"><span class="feat-icon">⚡</span><span>粘贴密钥立即生成验证码</span></div>
-          <div class="feat-item"><span class="feat-icon">📷</span><span>扫描二维码自动识别</span></div>
-          <div class="feat-item"><span class="feat-icon">✈️</span><span>完全离线，无需联网</span></div>
-        </div>
+      <!-- 输入区 -->
+      <div class="tool-section">
+        <label class="section-label">
+          <svg viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          <span data-i18n="secretLabel">* 2FA Secret</span>
+        </label>
+        <textarea
+          id="secret-input"
+          class="secret-textarea mono"
+          placeholder="B65V TW27 B2DB..."
+          autocomplete="off"
+          spellcheck="false"
+          rows="3"
+        ></textarea>
       </div>
 
-      <!-- Token 网格 -->
-      <div id="token-grid" class="token-grid"></div>
-    </main>
-
-    <footer class="app-footer">
-      <span class="footer-left" id="footer-security-badge">
-        <svg viewBox="0 0 16 16"><path d="M8 1l6 2.5v4C14 11 11.5 14 8 15 4.5 14 2 11 2 7.5v-4L8 1z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
-        数据仅保存在本机 · 离线可用
-      </span>
-      <a class="footer-coffee" href="https://buymeacoffee.com" target="_blank" rel="noopener noreferrer">☕ 请我喝杯咖啡</a>
-    </footer>
-  </div>
-
-  <!-- ====== 添加账号引导弹窗（核心） ====== -->
-  <div id="add-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
-    <div class="modal-card add-card">
-
-      <button class="modal-close-btn" id="add-modal-close" aria-label="关闭">
-        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      <button class="btn-generate" id="generate-btn">
+        <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        <span data-i18n="generateBtn">Submit</span>
       </button>
 
-      <div class="add-card-header">
-        <h2 class="add-card-title">添加 2FA 账号</h2>
-        <p class="add-card-subtitle">粘贴密钥立即预览验证码，确认后保存到仪表盘</p>
-      </div>
+      <!-- 输出区 -->
+      <div class="tool-section output-section" id="output-section">
+        <label class="section-label">
+          <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          <span data-i18n="codeLabel">* 2FA Code</span>
+        </label>
+        <div class="output-box" id="output-box">
+          <div class="code-placeholder" id="code-placeholder" data-i18n="codePlaceholder">6位验证码 / 6-digit code</div>
 
-      <!-- 方式 Tab -->
-      <div class="add-tabs">
-        <button class="add-tab active" data-tab="manual">
-          <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-          手动输入
-        </button>
-        <button class="add-tab" data-tab="qr-upload">
-          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="3" height="3"/></svg>
-          二维码图片
-        </button>
-        <button class="add-tab" data-tab="camera">
-          <svg viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
-          摄像头扫描
-        </button>
-      </div>
-
-      <!-- 手动输入 -->
-      <div id="tab-manual" class="add-panel active">
-        <form id="manual-form">
-
-          <!-- 密钥输入 + 实时验证码预览 -->
-          <div class="secret-section">
-            <label class="field-label">2FA 密钥（Secret Key）</label>
-            <div class="secret-input-wrap">
-              <input type="text" id="account-secret"
-                placeholder="粘贴密钥，例：JBSWY3DPEHPK3PXP"
-                class="mono secret-input" autocomplete="off" spellcheck="false" required />
-              <button type="button" class="eye-btn" data-target="account-secret">
-                <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-              </button>
-            </div>
-
-            <!-- 验证码预览卡片 -->
-            <div id="code-preview-card" class="code-preview-card hidden">
-              <div class="preview-ring-wrap">
-                <svg class="preview-ring" viewBox="0 0 80 80">
-                  <circle class="ring-bg" cx="40" cy="40" r="34"/>
-                  <circle class="ring-fill" id="preview-ring-fill" cx="40" cy="40" r="34"/>
-                </svg>
-                <span class="preview-ring-sec" id="preview-ring-sec">30</span>
-              </div>
-              <div class="preview-code-block">
-                <div class="preview-label-row">
-                  <span class="preview-ok-dot"></span>
-                  <span class="preview-ok-text">密钥有效 · 实时预览</span>
+          <div class="code-result hidden" id="code-result">
+            <div class="code-main">
+              <span class="code-digits mono" id="code-display">--- ---</span>
+              <div class="code-meta">
+                <div class="ring-wrap">
+                  <svg class="ring-svg" viewBox="0 0 44 44">
+                    <circle class="ring-track" cx="22" cy="22" r="18"/>
+                    <circle class="ring-progress" id="ring-progress" cx="22" cy="22" r="18"/>
+                  </svg>
+                  <span class="ring-sec" id="ring-sec">30</span>
                 </div>
-                <div class="preview-digits" id="preview-code">--- ---</div>
-                <button type="button" class="preview-copy-btn" id="preview-copy-btn" title="复制验证码">
-                  <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                  复制验证码
-                </button>
               </div>
             </div>
-            <div id="secret-error" class="field-error hidden"></div>
-          </div>
-
-          <!-- 账号信息 -->
-          <div class="account-info-section" id="account-info-section">
-            <div class="form-row-2">
-              <div class="form-group">
-                <label class="field-label" for="account-name">账号名称 <span class="required">*</span></label>
-                <input type="text" id="account-name" placeholder="例：工作邮箱、币安账户" required />
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="account-issuer">服务商（可选）</label>
-                <input type="text" id="account-issuer" placeholder="例：Google、Binance" />
-              </div>
-            </div>
-            <div class="form-row-3">
-              <div class="form-group">
-                <label class="field-label" for="account-digits">位数</label>
-                <select id="account-digits"><option value="6" selected>6 位</option><option value="8">8 位</option></select>
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="account-period">刷新周期</label>
-                <select id="account-period"><option value="30" selected>30 秒</option><option value="60">60 秒</option></select>
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="account-algorithm">算法</label>
-                <select id="account-algorithm"><option value="SHA-1" selected>SHA-1</option><option value="SHA-256">SHA-256</option><option value="SHA-512">SHA-512</option></select>
-              </div>
+            <div class="code-status">
+              <span class="status-dot" id="status-dot"></span>
+              <span class="status-text" id="status-text" data-i18n="validCode">验证码有效</span>
+              <span class="status-timer" id="status-timer">· 30s 后刷新</span>
             </div>
           </div>
+        </div>
 
-          <div class="add-actions">
-            <button type="button" class="btn btn-ghost" id="manual-cancel">取消</button>
-            <button type="submit" class="btn btn-gradient">
-              <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-              保存到仪表盘
+        <button class="btn-copy" id="copy-btn">
+          <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-i18n="copyBtn">Copy</span>
+        </button>
+      </div>
+
+    </div><!-- /tool-card -->
+
+    <!-- ===== 分割线 + 隐私账号管理区 ===== -->
+    <div class="section-divider">
+      <div class="divider-line"></div>
+      <button class="divider-toggle" id="privacy-toggle" aria-expanded="false">
+        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span data-i18n="privacyTitle">隐私账号管理</span>
+        <svg class="chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="divider-line"></div>
+    </div>
+
+    <!-- 隐私区（折叠） -->
+    <div class="privacy-panel" id="privacy-panel" style="display:none">
+
+      <!-- 功能介绍 -->
+      <div class="privacy-intro-card">
+        <h3 class="intro-title" data-i18n="introTitle">🔒 什么是隐私账号管理？</h3>
+        <div class="intro-steps">
+          <div class="intro-step">
+            <div class="step-num">1</div>
+            <div>
+              <strong data-i18n="step1Title">设置主密码</strong>
+              <p data-i18n="step1Desc">创建一个只有您知道的主密码，用于加密存储您的所有 2FA 密钥</p>
+            </div>
+          </div>
+          <div class="intro-step">
+            <div class="step-num">2</div>
+            <div>
+              <strong data-i18n="step2Title">添加账号</strong>
+              <p data-i18n="step2Desc">输入账号名称和密钥，支持扫码或手动输入，数据经 AES-256 加密后保存在本机浏览器</p>
+            </div>
+          </div>
+          <div class="intro-step">
+            <div class="step-num">3</div>
+            <div>
+              <strong data-i18n="step3Title">随时查看</strong>
+              <p data-i18n="step3Desc">下次打开页面输入主密码解锁，所有账号的验证码实时显示，无需重复输入密钥</p>
+            </div>
+          </div>
+          <div class="intro-step">
+            <div class="step-num">4</div>
+            <div>
+              <strong data-i18n="step4Title">零知识安全</strong>
+              <p data-i18n="step4Desc">主密码从不上传，数据永不离开您的设备，即使在完全断网状态下也能正常使用</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 未登录：设置 / 登录 -->
+      <div id="auth-area">
+        <div class="auth-card" id="setup-card">
+          <h3 class="auth-title" data-i18n="setupTitle">首次使用 · 设置主密码</h3>
+          <p class="auth-desc" data-i18n="setupDesc">主密码用于加密您的 2FA 密钥，请牢记，无法找回</p>
+          <form id="setup-form" class="auth-form">
+            <div class="field-group">
+              <label data-i18n="passwordLabel">主密码</label>
+              <div class="pw-wrap">
+                <input type="password" id="setup-pw" placeholder="至少 8 位" autocomplete="new-password" />
+                <button type="button" class="eye-btn" data-target="setup-pw"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              </div>
+            </div>
+            <div class="field-group">
+              <label data-i18n="confirmLabel">确认密码</label>
+              <div class="pw-wrap">
+                <input type="password" id="setup-pw2" placeholder="再次输入" autocomplete="new-password" />
+                <button type="button" class="eye-btn" data-target="setup-pw2"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              </div>
+            </div>
+            <div class="pw-strength" id="pw-strength"></div>
+            <div class="auth-error hidden" id="setup-error"></div>
+            <button type="submit" class="btn-auth" data-i18n="createVaultBtn">创建加密保险库</button>
+          </form>
+          <p class="auth-switch-hint">
+            <span data-i18n="alreadyHave">已有保险库？</span>
+            <button class="link-btn" id="go-unlock-btn" data-i18n="unlockLink">点此解锁</button>
+          </p>
+        </div>
+
+        <div class="auth-card hidden" id="unlock-card">
+          <h3 class="auth-title" data-i18n="unlockTitle">解锁保险库</h3>
+          <p class="auth-desc" data-i18n="unlockDesc">输入主密码解锁，查看和管理已保存的 2FA 账号</p>
+          <form id="unlock-form" class="auth-form">
+            <div class="field-group">
+              <label data-i18n="passwordLabel">主密码</label>
+              <div class="pw-wrap">
+                <input type="password" id="unlock-pw" placeholder="输入主密码…" autocomplete="current-password" />
+                <button type="button" class="eye-btn" data-target="unlock-pw"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              </div>
+            </div>
+            <div class="auth-error hidden" id="unlock-error" data-i18n="wrongPw">密码错误，请重试</div>
+            <button type="submit" class="btn-auth" data-i18n="unlockBtn">解锁</button>
+          </form>
+          <p class="auth-switch-hint">
+            <button class="link-btn danger-link" id="reset-vault-btn" data-i18n="resetLink">重置保险库（清除所有数据）</button>
+          </p>
+        </div>
+      </div>
+
+      <!-- 已登录：账号管理 -->
+      <div id="vault-area" class="hidden">
+        <div class="vault-header">
+          <span class="vault-enc-badge">🔐 <span data-i18n="encBadge">AES-256 加密</span></span>
+          <div class="vault-actions">
+            <button class="btn-sm btn-outline" id="vault-add-btn">
+              <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span data-i18n="addAccountBtn">添加账号</span>
+            </button>
+            <button class="btn-sm btn-outline" id="vault-export-btn">
+              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span data-i18n="exportBtn">导出备份</span>
+            </button>
+            <input type="file" id="import-file" accept=".json" class="hidden" />
+            <button class="btn-sm btn-outline" id="vault-import-btn">
+              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span data-i18n="importBtn">导入备份</span>
+            </button>
+            <button class="btn-sm btn-ghost" id="vault-lock-btn">
+              <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span data-i18n="lockBtn">锁定</span>
             </button>
           </div>
-        </form>
-      </div>
+        </div>
 
-      <!-- QR 上传 -->
-      <div id="tab-qr-upload" class="add-panel hidden">
-        <div id="qr-drop-zone" class="drop-zone" role="button" tabindex="0">
-          <input type="file" id="qr-file-input" accept="image/*" class="hidden" />
-          <div class="drop-inner">
-            <div class="drop-qr-icon">
-              <svg viewBox="0 0 64 64" fill="none">
-                <rect x="4" y="4" width="24" height="24" rx="3" stroke="var(--accent)" stroke-width="2"/>
-                <rect x="36" y="4" width="24" height="24" rx="3" stroke="var(--accent)" stroke-width="2"/>
-                <rect x="4" y="36" width="24" height="24" rx="3" stroke="var(--accent)" stroke-width="2"/>
-                <rect x="9" y="9" width="14" height="14" rx="1" fill="var(--accent)" opacity="0.4"/>
-                <rect x="41" y="9" width="14" height="14" rx="1" fill="var(--accent)" opacity="0.4"/>
-                <rect x="9" y="41" width="14" height="14" rx="1" fill="var(--accent)" opacity="0.4"/>
-                <rect x="36" y="36" width="10" height="10" rx="1" fill="var(--accent)" opacity="0.4"/>
-                <rect x="50" y="36" width="10" height="10" rx="1" fill="var(--accent)" opacity="0.4"/>
-                <rect x="36" y="50" width="10" height="10" rx="1" fill="var(--accent)" opacity="0.4"/>
-              </svg>
+        <!-- 账号列表 -->
+        <div id="vault-accounts" class="vault-accounts"></div>
+
+        <!-- 空账号提示 -->
+        <div id="vault-empty" class="vault-empty hidden" data-i18n="vaultEmpty">
+          还没有保存任何账号，点击"添加账号"开始
+        </div>
+
+        <!-- 添加账号表单 -->
+        <div id="add-account-form" class="add-form hidden">
+          <h4 data-i18n="addAccountTitle">添加新账号</h4>
+          <div class="add-form-grid">
+            <div class="field-group">
+              <label data-i18n="accountNameLabel">账号名称 *</label>
+              <input type="text" id="add-name" placeholder="例：工作邮箱、Binance" />
             </div>
-            <p class="drop-title">拖拽二维码截图到此处</p>
-            <p class="drop-hint">或点击选择图片文件（支持 PNG / JPG）</p>
+            <div class="field-group">
+              <label data-i18n="issuerLabel">服务商（可选）</label>
+              <input type="text" id="add-issuer" placeholder="例：Google、Binance" />
+            </div>
+            <div class="field-group" style="grid-column:1/-1">
+              <label data-i18n="secretLabel2">密钥 (Secret Key) *</label>
+              <input type="text" id="add-secret" class="mono" placeholder="粘贴 Base32 密钥" autocomplete="off" spellcheck="false" />
+            </div>
+          </div>
+          <!-- 密钥预览 -->
+          <div id="add-preview" class="add-preview hidden">
+            <span class="preview-dot"></span>
+            <span data-i18n="previewLabel">预览：</span>
+            <span class="preview-code mono" id="add-preview-code">------</span>
+            <span class="preview-timer" id="add-preview-timer">30s</span>
+          </div>
+          <div class="add-form-actions">
+            <button class="btn-sm btn-ghost" id="add-cancel-btn" data-i18n="cancelBtn">取消</button>
+            <button class="btn-sm btn-primary" id="add-save-btn" data-i18n="saveBtn">保存账号</button>
           </div>
         </div>
-        <canvas id="qr-canvas" class="hidden"></canvas>
-        <div id="qr-result" class="qr-result hidden"></div>
-      </div>
 
-      <!-- 摄像头 -->
-      <div id="tab-camera" class="add-panel hidden">
-        <div class="camera-wrap">
-          <video id="camera-video" autoplay playsinline class="camera-video"></video>
-          <div class="camera-ui">
-            <div class="scan-box">
-              <span class="corner tl"></span><span class="corner tr"></span>
-              <span class="corner bl"></span><span class="corner br"></span>
-            </div>
-            <p class="scan-tip">将二维码对准扫描框</p>
-          </div>
-          <canvas id="camera-canvas" class="hidden"></canvas>
+      </div><!-- /vault-area -->
+
+    </div><!-- /privacy-panel -->
+
+    <!-- 备份导入密码弹窗 -->
+    <div id="import-pw-modal" class="mini-modal hidden">
+      <div class="mini-modal-box">
+        <h4 data-i18n="importPwTitle">备份文件主密码</h4>
+        <p data-i18n="importPwDesc">此备份已加密，请输入备份时的主密码（无加密则留空）</p>
+        <input type="password" id="import-pw-input" placeholder="主密码（可留空）" />
+        <div class="mini-modal-actions">
+          <button class="btn-sm btn-ghost" id="import-pw-cancel" data-i18n="cancelBtn">取消</button>
+          <button class="btn-sm btn-primary" id="import-pw-ok" data-i18n="confirmBtn">确认导入</button>
         </div>
-        <div class="camera-btns">
-          <button class="btn btn-gradient" id="start-camera-btn">
-            <svg viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
-            开启摄像头
-          </button>
-          <button class="btn btn-ghost hidden" id="stop-camera-btn">停止扫描</button>
-        </div>
-        <div id="camera-result" class="qr-result hidden"></div>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- ====== 设置 Modal ====== -->
-  <div id="settings-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
-    <div class="modal-card settings-card">
-      <div class="modal-header">
-        <h2>设置</h2>
-        <button class="hdr-btn modal-close" id="settings-modal-close">
-          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-      <div class="settings-list">
-
-        <section class="settings-block">
-          <div class="settings-block-head">
-            <div>
-              <h3>🔒 加密保护</h3>
-              <p>开启后用主密码加密全部数据（AES-256-GCM）</p>
-            </div>
-            <label class="toggle-switch">
-              <input type="checkbox" id="encrypt-toggle" />
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-          <div id="encrypt-setup-area" class="settings-sub hidden">
-            <form id="encrypt-setup-form">
-              <div class="form-row-2">
-                <div class="form-group">
-                  <label class="field-label">主密码</label>
-                  <input type="password" id="enc-password" placeholder="至少 8 位" autocomplete="new-password" />
-                </div>
-                <div class="form-group">
-                  <label class="field-label">确认密码</label>
-                  <input type="password" id="enc-password-confirm" placeholder="再次输入" autocomplete="new-password" />
-                </div>
-              </div>
-              <div class="password-strength" id="enc-strength"></div>
-              <button type="submit" class="btn btn-gradient btn-sm" style="margin-top:10px">开启加密</button>
-            </form>
-          </div>
-          <div id="encrypt-change-area" class="settings-sub hidden">
-            <form id="change-password-form">
-              <div class="form-group"><label class="field-label">当前主密码</label><input type="password" id="old-password" placeholder="当前密码" /></div>
-              <div class="form-group"><label class="field-label">新主密码</label><input type="password" id="new-password" placeholder="至少 8 位" /></div>
-              <div class="form-group"><label class="field-label">确认新密码</label><input type="password" id="confirm-new-password" placeholder="再次输入" /></div>
-              <div id="change-password-result" class="result-msg hidden"></div>
-              <div style="display:flex;gap:8px;margin-top:10px">
-                <button type="button" class="btn btn-ghost btn-sm" id="disable-encrypt-setting-btn">关闭加密</button>
-                <button type="submit" class="btn btn-gradient btn-sm">更改密码</button>
-              </div>
-            </form>
-          </div>
-        </section>
-
-        <section class="settings-block">
-          <h3>💾 导出备份</h3>
-          <p>下载加密的 JSON 文件，换设备时导入恢复</p>
-          <button class="btn btn-outline" id="export-btn" style="margin-top:10px">下载备份文件</button>
-        </section>
-
-        <section class="settings-block">
-          <h3>📥 导入备份</h3>
-          <p>从备份文件恢复账号（与现有账号合并）</p>
-          <div style="display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap">
-            <input type="file" id="import-file" accept=".json" class="hidden" />
-            <button class="btn btn-outline" id="import-select-btn">选择文件</button>
-            <span id="import-filename" class="import-filename"></span>
-          </div>
-          <div class="form-group hidden" id="import-password-group" style="margin-top:8px">
-            <label class="field-label">备份文件的主密码（如有加密）</label>
-            <input type="password" id="import-password" placeholder="无加密则留空" />
-          </div>
-          <button class="btn btn-gradient hidden" id="import-confirm-btn" style="margin-top:10px">确认导入</button>
-          <div id="import-result" class="result-msg hidden"></div>
-        </section>
-
-        <section class="settings-block danger-block">
-          <h3>⚠️ 危险操作</h3>
-          <p>清除所有本地数据，操作不可撤销</p>
-          <button class="btn btn-danger" id="clear-vault-btn" style="margin-top:10px">清除全部数据</button>
-        </section>
       </div>
     </div>
-  </div>
 
-  <!-- 编辑账号 Modal -->
-  <div id="edit-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
-    <div class="modal-card edit-card">
-      <div class="modal-header">
-        <h2>编辑账号</h2>
-        <button class="hdr-btn modal-close" id="edit-modal-close">
-          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-      <form id="edit-form">
-        <input type="hidden" id="edit-account-id" />
-        <div class="form-row-2">
-          <div class="form-group">
-            <label class="field-label" for="edit-name">账号名称 *</label>
-            <input type="text" id="edit-name" required />
-          </div>
-          <div class="form-group">
-            <label class="field-label" for="edit-issuer">服务商</label>
-            <input type="text" id="edit-issuer" />
-          </div>
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn btn-ghost" id="edit-cancel">取消</button>
-          <button type="submit" class="btn btn-gradient">保存修改</button>
-        </div>
-      </form>
-    </div>
-  </div>
+  </main>
+
+  <!-- ===== Footer ===== -->
+  <footer class="footer">
+    <p class="footer-note" data-i18n="footerNote">数据仅保存在本机浏览器 · 完全离线 · 不收集任何信息</p>
+    <a class="footer-coffee" href="https://buymeacoffee.com" target="_blank" rel="noopener noreferrer">☕ <span data-i18n="coffeeBtn">请我喝杯咖啡</span></a>
+  </footer>
 
   <!-- Toast -->
-  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  <div id="toast" class="toast hidden"></div>
 
   <!-- 确认对话框 -->
-  <div id="confirm-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
-    <div class="modal-card confirm-card">
-      <h3 id="confirm-title"></h3>
-      <p id="confirm-message"></p>
-      <div class="modal-actions">
-        <button class="btn btn-ghost" id="confirm-cancel">取消</button>
-        <button class="btn btn-danger" id="confirm-ok">确认</button>
+  <div id="confirm-overlay" class="mini-modal hidden">
+    <div class="mini-modal-box">
+      <h4 id="confirm-title"></h4>
+      <p id="confirm-msg"></p>
+      <div class="mini-modal-actions">
+        <button class="btn-sm btn-ghost" id="confirm-no" data-i18n="cancelBtn">取消</button>
+        <button class="btn-sm btn-danger" id="confirm-yes" data-i18n="confirmBtn">确认</button>
       </div>
     </div>
   </div>
