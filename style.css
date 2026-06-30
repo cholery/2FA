@@ -70,8 +70,8 @@ svg{stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-lin
   position:sticky;top:0;z-index:50;box-shadow:var(--shadow-sm);
 }
 .nav-brand{display:flex;align-items:center;gap:8px}
-.nav-logo-img{height:28px;width:auto;object-fit:contain;filter:none}
-[data-theme="dark"] .nav-logo-img{filter:invert(1)}
+.nav-logo-img{height:38px;width:auto;max-width:160px;object-fit:contain;display:block}
+[data-theme="dark"] .nav-logo-img{filter:invert(1) brightness(1.1)}
 .nav-actions{display:flex;align-items:center;gap:12px}
 .lang-switch{display:flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:3px 8px}
 .lang-btn{font-size:12px;font-weight:600;color:var(--text3);padding:2px 6px;border-radius:12px;transition:all var(--t)}
