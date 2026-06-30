@@ -3,7 +3,7 @@
    ???????Cache First for static assets
    ============================================================ */
 
-const CACHE_NAME = '2fa-vault-v3.1.0';
+const CACHE_NAME = '2fa-vault-v3.2.0';
 const STATIC_ASSETS = [
   '/cholery_2FA/',
   '/cholery_2FA/index.html',
@@ -14,7 +14,7 @@ const STATIC_ASSETS = [
   '/cholery_2FA/logo.png',
   '/cholery_2FA/icons/icon-192.png',
   '/cholery_2FA/icons/icon-512.png',
-  'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
+  '/cholery_2FA/jsqr.min.js',
 ];
 
 // ???????????ù?
