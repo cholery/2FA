@@ -843,6 +843,10 @@ function closeAddModal() {
   stopCamera();
   resetAddModal();
   state.pendingQrData = null;
+  // 停止预览 tick
+  if (previewTickInterval) { clearInterval(previewTickInterval); previewTickInterval = null; }
+  hide('secret-preview');
+  hide('secret-error');
 }
 
 function resetAddModal() {
@@ -1022,6 +1026,166 @@ function showPwaBanner() {
     }
   });
   $('pwa-dismiss-btn').addEventListener('click', () => banner.remove());
+}
+
+// ============================================================
+// 快速生码（锁屏页，无需登录）
+// ============================================================
+let quickTickInterval = null;
+let previewTickInterval = null;
+
+function startQuickTool() {
+  const input    = $('quick-secret');
+  const result   = $('quick-result');
+  const errorEl  = $('quick-error');
+  const codeEl   = $('quick-code');
+  const progEl   = $('quick-prog');
+  const timerEl  = $('quick-timer');
+  const clearBtn = $('quick-clear');
+  const copyBtn  = $('quick-copy-btn');
+
+  async function updateQuick() {
+    const secret = input.value.replace(/\s/g, '').toUpperCase();
+    if (!secret) {
+      hide(result); hide(errorEl); hide(clearBtn); stopQuickTick(); return;
+    }
+    show(clearBtn);
+    try {
+      const code = await generateTOTP(secret);
+      const display = code.slice(0, 3) + ' ' + code.slice(3);
+      const remaining = getCountdown(30);
+      const pct = (remaining / 30) * 100;
+
+      codeEl.textContent = display;
+      progEl.style.width = pct + '%';
+      timerEl.textContent = remaining + 's';
+      copyBtn.dataset.code = code;
+
+      hide(errorEl);
+      show(result);
+    } catch (e) {
+      hide(result);
+      errorEl.textContent = '密钥格式无效：' + e.message;
+      show(errorEl);
+      stopQuickTick();
+    }
+  }
+
+  function stopQuickTick() {
+    if (quickTickInterval) { clearInterval(quickTickInterval); quickTickInterval = null; }
+  }
+
+  function startQuickTick() {
+    stopQuickTick();
+    quickTickInterval = setInterval(async () => {
+      const secret = input.value.replace(/\s/g, '').toUpperCase();
+      if (!secret) { stopQuickTick(); return; }
+      try {
+        const code = await generateTOTP(secret);
+        const display = code.slice(0, 3) + ' ' + code.slice(3);
+        const remaining = getCountdown(30);
+        codeEl.textContent = display;
+        progEl.style.width = (remaining / 30 * 100) + '%';
+        timerEl.textContent = remaining + 's';
+        copyBtn.dataset.code = code;
+      } catch {}
+    }, 1000);
+  }
+
+  input.addEventListener('input', async () => {
+    await updateQuick();
+    if (input.value.trim()) startQuickTick();
+  });
+
+  // 支持粘贴后立即触发
+  input.addEventListener('paste', async () => {
+    await new Promise(r => setTimeout(r, 10)); // 等粘贴完成
+    await updateQuick();
+    if (input.value.trim()) startQuickTick();
+  });
+
+  $('quick-clear').addEventListener('click', () => {
+    input.value = '';
+    hide(result); hide(errorEl); hide(clearBtn);
+    stopQuickTick();
+    input.focus();
+  });
+
+  copyBtn.addEventListener('click', async () => {
+    const code = copyBtn.dataset.code;
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      copyBtn.classList.add('copied');
+      copyBtn.innerHTML = `<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>`;
+      setTimeout(() => {
+        copyBtn.classList.remove('copied');
+        copyBtn.innerHTML = `<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+      }, 2000);
+      toast('验证码已复制', 'success');
+    } catch { toast('复制失败', 'error'); }
+  });
+}
+
+// ============================================================
+// 手动添加 Modal — 密钥实时预览
+// ============================================================
+function startSecretPreview() {
+  const secretInput = $('account-secret');
+  const preview     = $('secret-preview');
+  const codeEl      = $('preview-code');
+  const barEl       = $('preview-bar');
+  const timerEl     = $('preview-timer');
+  const errorEl     = $('secret-error');
+
+  async function updatePreview() {
+    const secret = secretInput.value.replace(/\s/g, '').toUpperCase();
+    if (secret.length < 8) {
+      hide(preview); hide(errorEl); stopPreviewTick(); return;
+    }
+    try {
+      const code = await generateTOTP(secret);
+      const display = code.slice(0, 3) + ' ' + code.slice(3);
+      const remaining = getCountdown(30);
+
+      codeEl.textContent = display;
+      barEl.style.width = (remaining / 30 * 100) + '%';
+      timerEl.textContent = remaining + 's';
+
+      hide(errorEl); show(preview);
+      startPreviewTick();
+    } catch (e) {
+      hide(preview);
+      errorEl.textContent = '密钥无效：' + e.message;
+      show(errorEl);
+      stopPreviewTick();
+    }
+  }
+
+  function stopPreviewTick() {
+    if (previewTickInterval) { clearInterval(previewTickInterval); previewTickInterval = null; }
+  }
+
+  function startPreviewTick() {
+    if (previewTickInterval) return;
+    previewTickInterval = setInterval(async () => {
+      const secret = secretInput.value.replace(/\s/g, '').toUpperCase();
+      if (secret.length < 8) { stopPreviewTick(); return; }
+      try {
+        const code = await generateTOTP(secret);
+        codeEl.textContent = code.slice(0, 3) + ' ' + code.slice(3);
+        const remaining = getCountdown(30);
+        barEl.style.width = (remaining / 30 * 100) + '%';
+        timerEl.textContent = remaining + 's';
+      } catch {}
+    }, 1000);
+  }
+
+  secretInput.addEventListener('input', updatePreview);
+  secretInput.addEventListener('paste', async () => {
+    await new Promise(r => setTimeout(r, 10));
+    await updatePreview();
+  });
 }
 
 // ============================================================
@@ -1215,6 +1379,15 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
   });
+
+  // 快速生码工具（锁屏页）
+  startQuickTool();
+
+  // 手动添加密钥实时预览
+  startSecretPreview();
+
+  // 打开添加 Modal 时清空预览状态
+  const origOpenAdd = openAddModal;
 
   // 启动
   init();

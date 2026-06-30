@@ -738,6 +738,103 @@ select option { background: var(--bg-secondary); }
 .token-card { animation: cardIn 0.25s ease forwards; }
 
 /* ============================================================
+   锁屏页 — 快速生码工具
+   ============================================================ */
+#lock-screen {
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px 16px;
+  overflow-y: auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+}
+
+.quick-tool-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 20px 24px;
+}
+
+.quick-tool-header {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; font-weight: 500;
+  color: var(--text-secondary); margin-bottom: 14px;
+}
+.quick-tool-icon {
+  width: 15px; height: 15px; color: var(--orange); flex-shrink: 0;
+}
+
+.quick-input-row {
+  display: flex; gap: 8px; align-items: center;
+}
+.quick-input-row input {
+  flex: 1; font-size: 13px; padding: 9px 12px;
+}
+.quick-clear-btn { padding: 8px 12px; font-size: 12px; flex-shrink: 0; }
+
+.quick-result {
+  margin-top: 14px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+}
+.quick-code-display {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+}
+.quick-code {
+  font-size: 28px; font-weight: 700; letter-spacing: 4px;
+  color: var(--text); flex: 1;
+}
+.quick-progress-row {
+  display: flex; align-items: center; gap: 8px;
+}
+.quick-hint {
+  font-size: 11px; color: var(--text-muted); margin-top: 8px;
+}
+
+/* ============================================================
+   手动添加 — 密钥实时预览
+   ============================================================ */
+.secret-preview {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 8px; padding: 10px 14px;
+  background: var(--green-bg);
+  border: 1px solid rgba(63, 185, 80, 0.3);
+  border-radius: var(--radius-xs);
+  animation: fadeInPreview 0.2s ease;
+}
+@keyframes fadeInPreview {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.preview-label {
+  font-size: 11px; color: var(--green); font-weight: 600;
+  white-space: nowrap; flex-shrink: 0;
+}
+.preview-code {
+  font-size: 18px; font-weight: 700; letter-spacing: 3px;
+  color: var(--green); flex: 1;
+}
+.preview-bar-track {
+  width: 60px; height: 3px; background: rgba(63,185,80,0.2);
+  border-radius: 2px; overflow: hidden; flex-shrink: 0;
+}
+.preview-bar-fill {
+  height: 100%; background: var(--green); border-radius: 2px;
+  transition: width 1s linear;
+}
+.preview-timer {
+  font-size: 11px; color: var(--green); font-weight: 600;
+  min-width: 22px; text-align: right;
+}
+.secret-error {
+  margin-top: 6px; padding: 6px 10px; border-radius: var(--radius-xs);
+  font-size: 12px; color: var(--red); background: var(--red-bg);
+}
+
+/* ============================================================
    PWA 安装提示横幅（可选）
    ============================================================ */
 .pwa-banner {
